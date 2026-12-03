@@ -126,10 +126,15 @@ Scopet `skatteetaten:innrapporteringaksjonaerregisteroppgave` søkes om i to omg
 **Del 1, Søk om tilgang hos Skatteetaten**
 
 1. Gå til [SKDs brukerstøtteportal](https://eksternjira.sits.no/plugins/servlet/desk/site/global) og logg inn
-2. Opprett en ny sak under **Innrapportering → Aksjonærregisteret**, kategori **Teknisk**
-3. Oppgi i henvendelsen:
-    - At du ønsker tilgang til scopet `skatteetaten:innrapporteringaksjonaerregisteroppgave` i produksjon
-    - Organisasjonsnummeret ditt
+2. Opprett en **Søknad om tilgang** og fyll ut skjemaet:
+    - **Beskrivelse av system (systemnavn)**: skriv at du bruker Wenche til innsending for eget selskap, at du ønsker tilgang til scopet `skatteetaten:innrapporteringaksjonaerregisteroppgave` i produksjon, og organisasjonsnummeret ditt
+    - **Hvilke tjenesteområder søker du tilgang til**: kryss av for **Aksjonærregisteret**
+    - **Velg tjeneste(r)**: velg **Aksjonærregisteret - Innrapportering aksjonaerregisteroppgave**
+    - Velg produksjon (ikke test) og godta brukervilkårene
+3. Send inn søknaden
+
+!!! tip "Én søknad for begge scopene"
+    Skal du også sende skattemelding (steg 2g), kan du krysse av for begge tjenesteområdene og velge begge tjenestene i samme søknad.
 
 SKD behandler vanligvis slike forespørsler innen noen virkedager.
 
@@ -150,10 +155,12 @@ Scopet `skatteetaten:formueinntekt/skattemelding` søkes om i to omganger:
 **Del 1, Søk om tilgang hos Skatteetaten**
 
 1. Gå til [SKDs brukerstøtteportal](https://eksternjira.sits.no/plugins/servlet/desk/site/global) og logg inn
-2. Opprett en ny sak under **Innrapportering → Skattemelding**, kategori **Teknisk**
-3. Oppgi i henvendelsen:
-    - At du ønsker tilgang til scopet `skatteetaten:formueinntekt/skattemelding` i produksjon
-    - Organisasjonsnummeret ditt
+2. Opprett en **Søknad om tilgang** og fyll ut skjemaet (hopp over om du allerede søkte om begge scopene i steg 2f):
+    - **Beskrivelse av system (systemnavn)**: skriv at du bruker Wenche til innsending for eget selskap, at du ønsker tilgang til scopet `skatteetaten:formueinntekt/skattemelding` i produksjon, og organisasjonsnummeret ditt
+    - **Hvilke tjenesteområder søker du tilgang til**: kryss av for **Skattemeldingen**
+    - **Velg tjeneste(r)**: velg **Skattemeldingen - Innrapportering skattemelding**. Varianten med «Oppslag i eiendom API» trenger du ikke for Wenche
+    - Velg produksjon (ikke test) og godta brukervilkårene
+3. Send inn søknaden
 
 SKD behandler vanligvis slike forespørsler innen noen virkedager.
 
