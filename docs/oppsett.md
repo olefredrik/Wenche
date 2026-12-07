@@ -154,8 +154,10 @@ Scopet `skatteetaten:formueinntekt/skattemelding` søkes om i to omganger:
 
 **Del 1, Søk om tilgang hos Skatteetaten**
 
+Søkte du om begge scopene i samme søknad i steg 2f, kan du hoppe rett til Del 2.
+
 1. Gå til [SKDs brukerstøtteportal](https://eksternjira.sits.no/plugins/servlet/desk/site/global) og logg inn
-2. Opprett en **Søknad om tilgang** og fyll ut skjemaet (hopp over om du allerede søkte om begge scopene i steg 2f):
+2. Opprett en **Søknad om tilgang** og fyll ut skjemaet:
     - **Beskrivelse av system (systemnavn)**: skriv at du bruker Wenche til innsending for eget selskap, at du ønsker tilgang til scopet `skatteetaten:formueinntekt/skattemelding` i produksjon, og organisasjonsnummeret ditt
     - **Hvilke tjenesteområder søker du tilgang til**: kryss av for **Skattemeldingen**
     - **Velg tjeneste(r)**: velg **Skattemeldingen - Innrapportering skattemelding**. Varianten med «Oppslag i eiendom API» trenger du ikke for Wenche

@@ -63,7 +63,7 @@ Test- og prod-klienter er separate UUID-er i to ulike portaler:
 
 Gjenta steg 2d og 2e i [oppsett](../oppsett.md) i test-portalen. Samme private RSA-nøkkel kan brukes i begge miljø, du laster bare opp den offentlige nøkkelen til begge klienter.
 
-For test-scopes hos Skatteetaten (`skatteetaten:innrapporteringaksjonaerregisteroppgave`, `skatteetaten:formueinntekt/skattemelding`), kontakt [SKDs brukerstøtteportal](https://eksternjira.sits.no/plugins/servlet/desk/site/global) og oppgi at du ønsker tilgang i testmiljø.
+Test-scopes hos Skatteetaten (`skatteetaten:innrapporteringaksjonaerregisteroppgave`, `skatteetaten:formueinntekt/skattemelding`) søker du om med det samme skjemaet som i steg 2f og 2g i [oppsett](../oppsett.md), **Søknad om tilgang** i [SKDs brukerstøtteportal](https://eksternjira.sits.no/plugins/servlet/desk/site/global). Velg test i stedet for produksjon.
 
 ---
 
