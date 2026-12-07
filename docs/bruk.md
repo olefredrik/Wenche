@@ -95,12 +95,7 @@ Sammendraget inneholder:
 
 Skatteetaten krever at systemleverandører søker om tilgang før automatisk innsending kan tas i bruk. Innsending via skjema på skatteetaten.no er avviklet.
 
-**Fremgangsmåte:**
-
-1. Gå til [Skatteetatens servicedesk](https://eksternjira.sits.no/servicedesk/customer/user/login)
-2. Send en henvendelse om tilgang til API for skattemelding
-3. Oppgi at du skal levere for eget selskap (ikke som systemleverandør for andre)
-4. Ved innvilgelse: aksepter bruksvilkårene og registrer integrasjonen i [Digdirs selvbetjeningsportal](https://samarbeid.digdir.no/) med scope `skatteetaten:formueinntekt/skattemelding`
+Du søker med skjemaet **Søknad om tilgang** i SKDs brukerstøtteportal, og legger deretter scopet `skatteetaten:formueinntekt/skattemelding` til på Maskinporten-klienten din i Digdirs selvbetjeningsportal. Fremgangsmåten står i [steg 2g i oppsett](oppsett.md#2g-sk-om-tilgang-til-skds-api-for-skattemelding).
 
 Teknisk dokumentasjon: [github.com/Skatteetaten/skattemeldingen](https://github.com/Skatteetaten/skattemeldingen)
 
