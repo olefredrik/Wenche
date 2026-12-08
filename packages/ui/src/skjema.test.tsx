@@ -1,7 +1,24 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { dump } from "js-yaml";
 import { describe, expect, it, vi } from "vitest";
+import { EKSEMPEL } from "./eksempel";
 import { DataSkjema } from "./skjema";
 import type { Config } from "./typer";
+
+// Velg bare årsregnskapet i skjemavelgeren.
+function velgBareAarsregnskap() {
+  fireEvent.click(screen.getByLabelText("Aksjonærregisteroppgave (RF-1086)"));
+  fireEvent.click(screen.getByLabelText("Skattemelding"));
+}
+
+// Årets bankinnskudd (fjorårets felt har samme etikett og kommer etter).
+function bankinnskudd(): string {
+  return (screen.getAllByLabelText("Bankinnskudd")[0] as HTMLInputElement).value;
+}
+
+function erKrysset(label: string): boolean {
+  return (screen.getByLabelText(label) as HTMLInputElement).checked;
+}
 
 describe("DataSkjema", () => {
   it("viser feilen når lagringen feiler, i stedet for å svelge den", async () => {
@@ -81,6 +98,70 @@ describe("DataSkjema", () => {
     render(<DataSkjema onLagre={async () => {}} valgte={[]} />);
     expect(screen.getByText("Ingen skjema valgt")).toBeTruthy();
     expect((screen.getByText("Lagre data") as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("Bodil-import med bare årsregnskap valgt: valget står, skjulte data beholdes ved lagring", async () => {
+    const onLagre = vi.fn<(c: Config) => Promise<void>>(async () => {});
+    const { container } = render(<DataSkjema onLagre={onLagre} />);
+    velgBareAarsregnskap();
+
+    const bodil = { ...structuredClone(EKSEMPEL), utbytte_vedtaksdato: "2025-06-15" };
+    fireEvent.click(screen.getByText("Hent tall fra Bodil"));
+    const fil = new File([dump(bodil)], "config.yaml", { type: "text/yaml" });
+    fireEvent.change(container.ownerDocument.querySelector('input[type="file"]')!, { target: { files: [fil] } });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    // Importen endrer ikke valget, og årsregnskapets felt er fylt inn.
+    expect(erKrysset("Årsregnskap")).toBe(true);
+    expect(erKrysset("Aksjonærregisteroppgave (RF-1086)")).toBe(false);
+    expect(erKrysset("Skattemelding")).toBe(false);
+    expect(bankinnskudd()).not.toBe("");
+    expect(screen.queryByLabelText(/Formuesverdi aksjer/)).toBeNull();
+    expect(screen.queryByLabelText(/Kontakt-e-post/)).toBeNull();
+
+    fireEvent.click(screen.getByText("Lagre data"));
+    await waitFor(() => expect(onLagre).toHaveBeenCalledTimes(1));
+    const lagret = onLagre.mock.calls[0][0];
+    expect(lagret.balanse).toMatchObject(EKSEMPEL.balanse);
+    expect(lagret.resultatregnskap).toMatchObject(EKSEMPEL.resultatregnskap);
+    // Det de skjulte feltene bærer fra Bodil, går ikke tapt.
+    expect(lagret.skattemelding).toEqual(EKSEMPEL.skattemelding);
+    expect(lagret.selskap.kontakt_epost).toBe(EKSEMPEL.selskap.kontakt_epost);
+    expect(lagret.utbytte_vedtaksdato).toBe("2025-06-15");
+    expect(lagret.aksjonaerer).toHaveLength(EKSEMPEL.aksjonaerer.length);
+  });
+
+  it("SAF-T-import med bare årsregnskap valgt: valget står og tallene lagres", async () => {
+    const onLagre = vi.fn<(c: Config) => Promise<void>>(async () => {});
+    const importerSaft = vi.fn(async () => ({
+      selskap: { navn: "Saft AS", org_nummer: "312463938" },
+      regnskapsaar: 2025,
+      resultatregnskap: EKSEMPEL.resultatregnskap,
+      balanse: EKSEMPEL.balanse,
+      _advarsler: [],
+    }));
+    const { container } = render(<DataSkjema onLagre={onLagre} importerSaft={importerSaft} />);
+    velgBareAarsregnskap();
+
+    fireEvent.click(screen.getByText("Importer fra SAF-T"));
+    const fil = new File(["<AuditFile/>"], "saft.xml", { type: "text/xml" });
+    fireEvent.change(container.ownerDocument.querySelectorAll('input[type="file"]')[0], { target: { files: [fil] } });
+    await waitFor(() => expect(importerSaft).toHaveBeenCalledWith(fil, false));
+    await waitFor(() => expect(bankinnskudd()).not.toBe(""));
+    fireEvent.click(screen.getByText("Lukk"));
+
+    expect(erKrysset("Årsregnskap")).toBe(true);
+    expect(erKrysset("Aksjonærregisteroppgave (RF-1086)")).toBe(false);
+    expect(erKrysset("Skattemelding")).toBe(false);
+
+    fireEvent.click(screen.getByText("Lagre data"));
+    await waitFor(() => expect(onLagre).toHaveBeenCalledTimes(1));
+    const lagret = onLagre.mock.calls[0][0];
+    expect(lagret.selskap.navn).toBe("Saft AS");
+    expect(lagret.balanse).toMatchObject(EKSEMPEL.balanse);
+    expect(lagret.resultatregnskap).toMatchObject(EKSEMPEL.resultatregnskap);
+    // SAF-T har ingen skattemeldingsseksjon, og den skjulte, tomme seksjonen lagres ikke.
+    expect(lagret.skattemelding).toBeUndefined();
   });
 
   it("legger til og fjerner aksjonærer med stabile rader", () => {
