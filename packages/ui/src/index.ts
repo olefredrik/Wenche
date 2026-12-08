@@ -16,7 +16,7 @@ export { Dokumenter } from "./dokumenter";
 export type { DokumentFn } from "./dokumenter";
 export { NoterSeksjon, tomtLaan, noterFraConfig } from "./noter";
 export type { Laan, NoterData } from "./noter";
-export { StegNav, GaaVidere } from "./stegnav";
+export { StegNav, GaaVidere, useTilToppVedStegbytte } from "./stegnav";
 export type { Fane } from "./stegnav";
 export { erValidering } from "./typer";
 export type {

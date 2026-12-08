@@ -7,6 +7,7 @@ import {
   GaaVidere,
   StegNav,
   harMinimumsdata,
+  useTilToppVedStegbytte,
   useUlagretVakt,
   type Config,
   type Innsendingstype,
@@ -101,9 +102,9 @@ export default function App() {
      
   }, []);
 
+  useTilToppVedStegbytte(fane);
   const naviger = (id: string) => {
     setFane(id as FaneId);
-    window.scrollTo({ top: 0 });
     sporSidevisning(`/${id}`); // virtuell pageview (URL-en endres ikke i SPA-en)
   };
   // Fanebytte avmonterer skjemaet, så ulagrede endringer må bekreftes først.
