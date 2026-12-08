@@ -5,20 +5,43 @@ import { EKSEMPEL } from "./eksempel";
 import { DataSkjema } from "./skjema";
 import type { Config } from "./typer";
 
-// Velg bare årsregnskapet i skjemavelgeren.
-function velgBareAarsregnskap() {
-  fireEvent.click(screen.getByLabelText("Aksjonærregisteroppgave (RF-1086)"));
-  fireEvent.click(screen.getByLabelText("Skattemelding"));
+const SKJEMA_ETIKETT = {
+  aksjonaer: "Aksjonærregisteroppgave (RF-1086)",
+  skattemelding: "Skattemelding",
+  aarsregnskap: "Årsregnskap",
+} as const;
+type Skjema = keyof typeof SKJEMA_ETIKETT;
+const ALLE: Skjema[] = ["aksjonaer", "skattemelding", "aarsregnskap"];
+
+// Alle sju ikke-tomme kombinasjoner av de tre skjemaene.
+const KOMBINASJONER: Skjema[][] = [1, 2, 3, 4, 5, 6, 7].map((m) => ALLE.filter((_, i) => m & (1 << i)));
+
+function erKrysset(t: Skjema): boolean {
+  return (screen.getByLabelText(SKJEMA_ETIKETT[t]) as HTMLInputElement).checked;
 }
 
-// Årets bankinnskudd (fjorårets felt har samme etikett og kommer etter).
-function bankinnskudd(): string {
-  return (screen.getAllByLabelText("Bankinnskudd")[0] as HTMLInputElement).value;
+// Sett skjemavelgeren til nøyaktig denne kombinasjonen (alle tre er krysset av fra start).
+function velg(kombinasjon: Skjema[]) {
+  for (const t of ALLE) if (erKrysset(t) !== kombinasjon.includes(t)) fireEvent.click(screen.getByLabelText(SKJEMA_ETIKETT[t]));
 }
 
-function erKrysset(label: string): boolean {
-  return (screen.getByLabelText(label) as HTMLInputElement).checked;
+// Importen skal aldri endre valget, og bare feltene valget trenger skal vises.
+function sjekkValgOgSynlighet(kombinasjon: Skjema[]) {
+  for (const t of ALLE) expect(erKrysset(t)).toBe(kombinasjon.includes(t));
+  const regnskap = kombinasjon.includes("skattemelding") || kombinasjon.includes("aarsregnskap");
+  expect(screen.queryAllByLabelText("Bankinnskudd").length > 0).toBe(regnskap);
+  expect(screen.queryByLabelText(/Formuesverdi aksjer/) !== null).toBe(kombinasjon.includes("skattemelding"));
+  expect(screen.queryByLabelText(/Kontakt-e-post/) !== null).toBe(kombinasjon.includes("aksjonaer"));
+  expect(screen.queryByText("Noter-seksjonen") !== null).toBe(kombinasjon.includes("aarsregnskap"));
 }
+
+async function lagreOgHent(onLagre: ReturnType<typeof vi.fn<(c: Config) => Promise<void>>>): Promise<Config> {
+  fireEvent.click(screen.getByText("Lagre data"));
+  await waitFor(() => expect(onLagre).toHaveBeenCalledTimes(1));
+  return onLagre.mock.calls[0][0];
+}
+
+const navn = (k: Skjema[]) => k.join(" + ");
 
 describe("DataSkjema", () => {
   it("viser feilen når lagringen feiler, i stedet for å svelge den", async () => {
@@ -100,68 +123,65 @@ describe("DataSkjema", () => {
     expect((screen.getByText("Lagre data") as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("Bodil-import med bare årsregnskap valgt: valget står, skjulte data beholdes ved lagring", async () => {
-    const onLagre = vi.fn<(c: Config) => Promise<void>>(async () => {});
-    const { container } = render(<DataSkjema onLagre={onLagre} />);
-    velgBareAarsregnskap();
+  describe.each(KOMBINASJONER.map((k) => [navn(k), k] as const))("import med %s valgt", (_, kombinasjon) => {
+    it("Bodil: valget står, og ingenting fra fila går tapt ved lagring, heller ikke skjulte felt", async () => {
+      const onLagre = vi.fn<(c: Config) => Promise<void>>(async () => {});
+      render(<DataSkjema onLagre={onLagre} ekstraSeksjon={<p>Noter-seksjonen</p>} />);
+      velg(kombinasjon);
 
-    const bodil = { ...structuredClone(EKSEMPEL), utbytte_vedtaksdato: "2025-06-15" };
-    fireEvent.click(screen.getByText("Hent tall fra Bodil"));
-    const fil = new File([dump(bodil)], "config.yaml", { type: "text/yaml" });
-    fireEvent.change(container.ownerDocument.querySelector('input[type="file"]')!, { target: { files: [fil] } });
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      const bodil = { ...structuredClone(EKSEMPEL), utbytte_vedtaksdato: "2025-06-15" };
+      fireEvent.click(screen.getByText("Hent tall fra Bodil"));
+      const fil = new File([dump(bodil)], "config.yaml", { type: "text/yaml" });
+      fireEvent.change(document.querySelector('input[type="file"]')!, { target: { files: [fil] } });
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
-    // Importen endrer ikke valget, og årsregnskapets felt er fylt inn.
-    expect(erKrysset("Årsregnskap")).toBe(true);
-    expect(erKrysset("Aksjonærregisteroppgave (RF-1086)")).toBe(false);
-    expect(erKrysset("Skattemelding")).toBe(false);
-    expect(bankinnskudd()).not.toBe("");
-    expect(screen.queryByLabelText(/Formuesverdi aksjer/)).toBeNull();
-    expect(screen.queryByLabelText(/Kontakt-e-post/)).toBeNull();
+      sjekkValgOgSynlighet(kombinasjon);
 
-    fireEvent.click(screen.getByText("Lagre data"));
-    await waitFor(() => expect(onLagre).toHaveBeenCalledTimes(1));
-    const lagret = onLagre.mock.calls[0][0];
-    expect(lagret.balanse).toMatchObject(EKSEMPEL.balanse);
-    expect(lagret.resultatregnskap).toMatchObject(EKSEMPEL.resultatregnskap);
-    // Det de skjulte feltene bærer fra Bodil, går ikke tapt.
-    expect(lagret.skattemelding).toEqual(EKSEMPEL.skattemelding);
-    expect(lagret.selskap.kontakt_epost).toBe(EKSEMPEL.selskap.kontakt_epost);
-    expect(lagret.utbytte_vedtaksdato).toBe("2025-06-15");
-    expect(lagret.aksjonaerer).toHaveLength(EKSEMPEL.aksjonaerer.length);
-  });
+      const lagret = await lagreOgHent(onLagre);
+      expect(lagret.selskap).toMatchObject(EKSEMPEL.selskap);
+      expect(lagret.resultatregnskap).toMatchObject(EKSEMPEL.resultatregnskap);
+      expect(lagret.balanse).toMatchObject(EKSEMPEL.balanse);
+      expect(lagret.skattemelding).toEqual(EKSEMPEL.skattemelding);
+      expect(lagret.utbytte_vedtaksdato).toBe("2025-06-15");
+      expect(lagret.aksjonaerer).toEqual(EKSEMPEL.aksjonaerer);
+    });
 
-  it("SAF-T-import med bare årsregnskap valgt: valget står og tallene lagres", async () => {
-    const onLagre = vi.fn<(c: Config) => Promise<void>>(async () => {});
-    const importerSaft = vi.fn(async () => ({
-      selskap: { navn: "Saft AS", org_nummer: "312463938" },
-      regnskapsaar: 2025,
-      resultatregnskap: EKSEMPEL.resultatregnskap,
-      balanse: EKSEMPEL.balanse,
-      _advarsler: [],
-    }));
-    const { container } = render(<DataSkjema onLagre={onLagre} importerSaft={importerSaft} />);
-    velgBareAarsregnskap();
+    it("SAF-T: valget står, og resultat og balanse lagres", async () => {
+      const onLagre = vi.fn<(c: Config) => Promise<void>>(async () => {});
+      const importerSaft = vi.fn(async () => ({
+        selskap: { navn: "Saft AS", org_nummer: "312463938" },
+        regnskapsaar: 2025,
+        resultatregnskap: EKSEMPEL.resultatregnskap,
+        balanse: EKSEMPEL.balanse,
+        _advarsler: [],
+      }));
+      render(
+        <DataSkjema onLagre={onLagre} importerSaft={importerSaft} ekstraSeksjon={<p>Noter-seksjonen</p>} />,
+      );
+      velg(kombinasjon);
 
-    fireEvent.click(screen.getByText("Importer fra SAF-T"));
-    const fil = new File(["<AuditFile/>"], "saft.xml", { type: "text/xml" });
-    fireEvent.change(container.ownerDocument.querySelectorAll('input[type="file"]')[0], { target: { files: [fil] } });
-    await waitFor(() => expect(importerSaft).toHaveBeenCalledWith(fil, false));
-    await waitFor(() => expect(bankinnskudd()).not.toBe(""));
-    fireEvent.click(screen.getByText("Lukk"));
+      fireEvent.click(screen.getByText("Importer fra SAF-T"));
+      const fil = new File(["<AuditFile/>"], "saft.xml", { type: "text/xml" });
+      fireEvent.change(document.querySelectorAll('input[type="file"]')[0], { target: { files: [fil] } });
+      await waitFor(() => expect(importerSaft).toHaveBeenCalledWith(fil, false));
+      await screen.findByText(/Tall importert fra SAF-T/);
+      fireEvent.click(screen.getByText("Lukk"));
 
-    expect(erKrysset("Årsregnskap")).toBe(true);
-    expect(erKrysset("Aksjonærregisteroppgave (RF-1086)")).toBe(false);
-    expect(erKrysset("Skattemelding")).toBe(false);
+      sjekkValgOgSynlighet(kombinasjon);
 
-    fireEvent.click(screen.getByText("Lagre data"));
-    await waitFor(() => expect(onLagre).toHaveBeenCalledTimes(1));
-    const lagret = onLagre.mock.calls[0][0];
-    expect(lagret.selskap.navn).toBe("Saft AS");
-    expect(lagret.balanse).toMatchObject(EKSEMPEL.balanse);
-    expect(lagret.resultatregnskap).toMatchObject(EKSEMPEL.resultatregnskap);
-    // SAF-T har ingen skattemeldingsseksjon, og den skjulte, tomme seksjonen lagres ikke.
-    expect(lagret.skattemelding).toBeUndefined();
+      const lagret = await lagreOgHent(onLagre);
+      expect(lagret.selskap.navn).toBe("Saft AS");
+      // Importerte tall beholdes også når regnskapsskjemaene ikke er valgt.
+      expect(lagret.resultatregnskap).toMatchObject(EKSEMPEL.resultatregnskap);
+      expect(lagret.balanse).toMatchObject(EKSEMPEL.balanse);
+      // SAF-T har ingen skattemeldingsseksjon: den finnes bare når skattemeldingen er valgt
+      // (da nullfylles de påkrevde tallene), ellers lagres ingen tom seksjon.
+      if (kombinasjon.includes("skattemelding")) {
+        expect(lagret.skattemelding).toMatchObject({ underskudd_til_fremfoering: 0, formuesverdi_aksjer: 0 });
+      } else {
+        expect(lagret.skattemelding).toBeUndefined();
+      }
+    });
   });
 
   it("legger til og fjerner aksjonærer med stabile rader", () => {
