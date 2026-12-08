@@ -4,6 +4,20 @@ Alle vesentlige endringer i Wenche dokumenteres her. Formatet bygger på
 [Keep a Changelog](https://keepachangelog.com/no/), og prosjektet følger
 [semantisk versjonering](https://semver.org/lang/no/).
 
+## [1.17.2] - 2026-12-08
+
+### Rettet
+
+- **Innlogging med BankID i den hostede tjenesten stoppet når ID-porten ikke sendte med navn.**
+  ID-porten leverer av og til innloggingen uten navnet på personen, og da stoppet Wenche med
+  «Fikk ikke navnet ditt fra ID-porten». Navnet trengs ikke når selskapslisten hentes fra
+  Altinn, fordi Altinn selv bekrefter hvilke selskap du kan representere. Du slipper nå inn og
+  velger selskapet fra listen som vanlig. Bare den manuelle reserveveien med organisasjonsnummer
+  trenger navnet, og den forklarer nå hvorfor den ikke kan brukes i stedet for å avvise
+  innloggingen.
+- En ny innlogging med BankID starter nå en helt ny økt. Før kunne navn, tilgangsnøkkel og
+  tilkoblet selskap fra en tidligere innlogging i samme nettleser bli liggende igjen.
+
 ## [1.17.1] - 2026-12-08
 
 ### Rettet

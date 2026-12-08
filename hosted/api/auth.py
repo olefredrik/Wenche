@@ -199,9 +199,18 @@ def velg_org(body: TilgangBody, request: Request) -> dict:
     Ved bom returneres en kontaktvei for manuelle tilfeller (skjermet person, manglende rolle).
     """
     s = settings()
-    navn = request.session.get("idporten_navn")
-    if not request.session.get("via_idporten") or not navn:
+    if not request.session.get("via_idporten"):
         raise HTTPException(status_code=401, detail="Logg inn med ID-porten først.")
+    navn = request.session.get("idporten_navn")
+    if not navn:
+        # ID-porten sendte ikke navnet (callbacken slipper det gjennom når Altinn-lista er på).
+        # Uten navn finnes ingen rolle å sjekke, så pek tilbake til lista og kontaktveien.
+        return {
+            "ok": False,
+            "feil": "ID-porten sendte ikke med navnet ditt, så Wenche kan ikke sjekke rollen din "
+            "i Enhetsregisteret. Velg selskapet fra listen fra Altinn, eller ta kontakt.",
+            "kontakt": s.kontakt,
+        }
 
     klient_ip = request.headers.get("fly-client-ip") or (
         request.client.host if request.client else "ukjent"

@@ -296,29 +296,38 @@ def callback(
         _log.warning("ID-porten-innlogging feilet: %s", type(e).__name__)
         return _tilbake("mislyktes")
 
+    # access_token brukes KUN når selskapslista fra Altinn er på (reportees): da skal det veksles
+    # mot et Altinn-token for å hente autoriserte parter, og slettes straks selskap er valgt. Er
+    # lista av, har tokenet ingen funksjon, så vi lagrer det ikke (datasparsommelighet, og
+    # sesjonscookien er signert men ikke kryptert). Fødselsnummeret lagres uansett aldri.
+    access_token = token_resp.json().get("access_token", "") if s.idporten_reportees else ""
+
     navn = _navn_fra_claims(claims)
     if not navn:
-        # Uten et verifisert navn kan vi ikke gjøre rollesjekken mot Enhetsregisteret. Logg hvilke
-        # claim-nøkler ID-porten faktisk sendte (kun nøklene, aldri verdiene: name/pid er
-        # personopplysninger) så et tomt navn er feilsøkbart uten logghistorikk på Fly.
+        # Logg hvilke claim-nøkler ID-porten faktisk sendte (kun nøklene, aldri verdiene: name/pid
+        # er personopplysninger) så et tomt navn er feilsøkbart uten logghistorikk på Fly.
         _log.warning("Tomt navn fra ID-porten; claim-nøkler: %s", sorted(claims.keys()))
-        return _tilbake("navn_mangler")
+        if not access_token:
+            # Uten navn og uten Altinn-lista finnes ingen vei til et selskap: rollesjekken mot
+            # Enhetsregisteret (velg_org) trenger navnet. Stopp her med en forklaring.
+            return _tilbake("navn_mangler")
+        # Med Altinn-lista trengs ikke navnet: autoriserte parter fra Altinn er sterkere bevis enn
+        # navnematchen, og velg_org_altinn bruker det ikke. Slipp brukeren videre uten navn.
 
     # Bind den verifiserte identiteten til økten. Fødselsnummeret (`pid`) lagres aldri; kun
     # navnet, som rollesjekken (velg_org) bruker. `via_idporten` skiller en ID-porten-økt fra
     # en invite-innløst økt, så SPA-en vet at den skal vise velg-org-steget.
+    # En ny innlogging starter en ny økt. Rester fra en tidligere innlogging i samme nettleser
+    # (navn, access_token, bundet selskap, påbegynt systembruker-forespørsel) hører til forrige
+    # person og skal aldri arves: ellers kunne et manglende navn bestå rollesjekken på forrige
+    # persons navn, eller økten hoppe rett til forrige persons selskap.
+    request.session.clear()
     request.session["invited"] = True
     request.session["via_idporten"] = True
-    request.session["idporten_navn"] = navn
-
-    # access_token lagres KUN når selskapslista fra Altinn er på (reportees): da skal det veksles
-    # mot et Altinn-token for å hente autoriserte parter, og slettes straks selskap er valgt. Er
-    # lista av, har tokenet ingen funksjon, så vi lagrer det ikke (datasparsommelighet, og
-    # sesjonscookien er signert men ikke kryptert). Fødselsnummeret lagres uansett aldri.
-    if s.idporten_reportees:
-        access_token = token_resp.json().get("access_token", "")
-        if access_token:
-            request.session["idporten_access_token"] = access_token
+    if navn:
+        request.session["idporten_navn"] = navn
+    if access_token:
+        request.session["idporten_access_token"] = access_token
 
     return _tilbake()
 
