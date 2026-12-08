@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
 import {
+  ALLE_INNSENDINGER,
   AppHeader,
   Banner,
   Dokumenter,
   GaaVidere,
   StegNav,
   harMinimumsdata,
+  standardValg,
   useUlagretVakt,
   type Config,
+  type Innsendingstype,
 } from "@wenche/ui";
 import { api } from "./api";
 import Hjem from "./Hjem";
@@ -31,6 +34,9 @@ export default function App() {
   const [versjon, setVersjon] = useState<string>("");
   const [fane, setFane] = useState<FaneId>("hjem");
   const [config, setConfig] = useState<Config | null>(null);
+  // Skjemaene brukeren skal sende inn. Styrer hvilke felt Tall ber om og hva Dokumenter og
+  // Send tilbyr. Lever bare i økten; forhåndsvalget utledes av config-en som lastes.
+  const [valgte, setValgte] = useState<Innsendingstype[]>(ALLE_INNSENDINGER);
   const [oppdatering, setOppdatering] = useState<UpdateInfo | null>(null);
   const [ulagret, setUlagret] = useState(false);
   const [feil, setFeil] = useState<string | null>(null);
@@ -45,7 +51,10 @@ export default function App() {
       .catch(() => setFeil("Fikk ikke kontakt med den lokale Wenche-serveren. Start `wenche` på nytt."));
     api
       .hentConfig()
-      .then((r) => setConfig(r.config))
+      .then((r) => {
+        setConfig(r.config);
+        setValgte(standardValg(r.config));
+      })
       .catch(() => {});
     api
       .updateCheck()
@@ -78,16 +87,25 @@ export default function App() {
         )}
         {fane === "hjem" && <Hjem />}
         {fane === "oppsett" && <Oppsett env={env} />}
-        {fane === "tall" && <Tall config={config} env={env} onLagret={setConfig} onUlagret={setUlagret} />}
-        {fane === "dokumenter" && <Dokumenter config={config} dokument={api.dokument} />}
-        {fane === "send" && <Send config={config} env={env} />}
+        {fane === "tall" && (
+          <Tall
+            config={config}
+            env={env}
+            onLagret={setConfig}
+            onUlagret={setUlagret}
+            valgte={valgte}
+            onValgte={setValgte}
+          />
+        )}
+        {fane === "dokumenter" && <Dokumenter config={config} dokument={api.dokument} valgte={valgte} />}
+        {fane === "send" && <Send config={config} env={env} valgte={valgte} />}
 
         <GaaVidere
           faner={FANER}
           aktiv={fane}
           onNaviger={forsoekNaviger}
-          disabled={fane === "tall" && !harMinimumsdata(config)}
-          disabledHint="Trykk «Lagre data» for å gå videre. (Krever selskapsnavn, org.nr. og minst daglig leder eller styreleder.)"
+          disabled={fane === "tall" && !harMinimumsdata(config, valgte)}
+          disabledHint="Trykk «Lagre data» for å gå videre. (Krever minst ett valgt skjema, selskapsnavn og org.nr., og for årsregnskap og skattemelding også daglig leder eller styreleder.)"
         />
       </main>
       {ulagretDialog}

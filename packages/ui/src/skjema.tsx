@@ -6,7 +6,15 @@ import { AksjonaerListe } from "./aksjonaerer";
 import { feilmelding } from "./api";
 import { BodilImportModal } from "./bodilimport";
 import { EKSEMPEL } from "./eksempel";
-import { FJORARET_FELTER, SEKSJONER, UTBYTTE_VEDTAKSDATO_FELT } from "./felter";
+import {
+  ALLE_INNSENDINGER,
+  FJORARET_FELTER,
+  SEKSJONER,
+  UTBYTTE_VEDTAKSDATO_FELT,
+  gjelder,
+  synligeFelter,
+  type Innsendingstype,
+} from "./felter";
 import { Feltrutenett } from "./feltrutenett";
 import { Panel } from "./komponenter";
 import { SaftImportModal, type SaftImporter } from "./saftimport";
@@ -25,7 +33,47 @@ import {
 import { btnOutlineLett as btnOutline, btnPrimar, monoLabel } from "./styles";
 import type { Config, SelskapSvar, SkatteberegningSvar } from "./typer";
 
-export { kr, oppsummer, harMinimumsdata, normaliserForLagring } from "./skjemadata";
+export { kr, oppsummer, harMinimumsdata, normaliserForLagring, standardValg } from "./skjemadata";
+
+const SKJEMAVALG: [Innsendingstype, string][] = [
+  ["aksjonaer", "Aksjonærregisteroppgave (RF-1086)"],
+  ["skattemelding", "Skattemelding"],
+  ["aarsregnskap", "Årsregnskap"],
+];
+
+// «Hva skal du sende inn?»: styrer hvilke seksjoner og felt skjemaet ber om.
+function Skjemavelger({
+  valgte,
+  onEndre,
+}: {
+  valgte: Innsendingstype[];
+  onEndre: (v: Innsendingstype[]) => void;
+}) {
+  const veksle = (t: Innsendingstype, paa: boolean) =>
+    // Behold fast rekkefølge, uavhengig av klikkrekkefølgen.
+    onEndre(ALLE_INNSENDINGER.filter((x) => (x === t ? paa : valgte.includes(x))));
+  return (
+    <fieldset id="skjemavalg" className="scroll-mt-32">
+      <legend className="mb-2 font-display text-xl font-normal">Hva skal du sende inn?</legend>
+      <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
+        Velg ett eller flere skjema. Wenche ber bare om opplysningene de valgte skjemaene trenger.
+      </p>
+      <div className="flex flex-wrap gap-x-6 gap-y-2">
+        {SKJEMAVALG.map(([t, navn]) => (
+          <label key={t} className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="h-4 w-4 accent-[oklch(0.46_0.08_155)]"
+              checked={valgte.includes(t)}
+              onChange={(e) => veksle(t, e.target.checked)}
+            />
+            {navn}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
 
 export function DataSkjema({
   onLagre,
@@ -40,6 +88,8 @@ export function DataSkjema({
   prefillSelskap,
   beregnSkatt,
   onUlagret,
+  valgte,
+  onValgte,
 }: {
   onLagre: (config: Config) => Promise<void>;
   visEksempel?: boolean;
@@ -68,7 +118,18 @@ export function DataSkjema({
   beregnSkatt?: (config: Config) => Promise<SkatteberegningSvar>;
   // Kalles når skjemaet får eller mister ulagrede endringer, så appen kan vakte fanebytte.
   onUlagret?: (ulagret: boolean) => void;
+  // Skjemaene som skal sendes inn. Appen eier valget (Dokumenter og Send filtrerer på det);
+  // uten prop holder skjemaet det selv, med alle tre valgt.
+  valgte?: Innsendingstype[];
+  onValgte?: (valgte: Innsendingstype[]) => void;
 }) {
+  const [egneValgte, setEgneValgte] = useState<Innsendingstype[]>(ALLE_INNSENDINGER);
+  const skjemaer = valgte ?? egneValgte;
+  const settSkjemaer = (v: Innsendingstype[]) => {
+    setEgneValgte(v);
+    onValgte?.(v);
+  };
+  const regnskap = gjelder(["skattemelding", "aarsregnskap"], skjemaer);
   const laasteFelter = laastOrg ? ["selskap.org_nummer"] : [];
   const [config, setConfig] = useState<Config>(() => medLaastOrg(initial ?? grunnConfig(), laastOrg));
   const [lagrer, setLagrer] = useState(false);
@@ -167,7 +228,7 @@ export function DataSkjema({
     setSkattLaster(true);
     setSkattFeil(null);
     try {
-      const d = await beregnSkatt(normaliserForLagring(config));
+      const d = await beregnSkatt(normaliserForLagring(config, skjemaer));
       setSkattForslag(Number(d?.beregnet_skatt) || 0);
     } catch (e) {
       // Fjern et eldre forslag, ellers står «Sett inn» igjen ved siden av feilen.
@@ -201,7 +262,7 @@ export function DataSkjema({
     setLagrer(true);
     setLagreFeil(null);
     try {
-      await onLagre(normaliserForLagring(config));
+      await onLagre(normaliserForLagring(config, skjemaer));
       // Etter vellykket lagring er gjeldende innhold den nye baselinen.
       setPristine(JSON.stringify(config));
     } catch (e) {
@@ -264,116 +325,135 @@ export function DataSkjema({
         />
       )}
 
-      {SEKSJONER.map((s) => (
-        <section key={s.tittel} id={s.id} className="scroll-mt-32">
-          <h3 className="mb-4 font-display text-xl font-normal">{s.tittel}</h3>
-          <Feltrutenett felter={s.felter} config={config} oppdater={oppdater} laasteFelter={laasteFelter} />
-          {s.id === "skattemelding" && antallEgneKoder > 0 && (
-            <div className="mt-4 rounded-sm border border-border bg-background p-4 text-sm">
-              <p className={monoLabel}>Eksakte grupperingskoder</p>
-              <p className="mt-2 leading-relaxed text-muted-foreground">
-                Denne konfigurasjonen har en egen kodefordeling for næringsspesifikasjonen
-                ({antallEgneKoder} {antallEgneKoder === 1 ? "post" : "poster"} under{" "}
-                <code className="font-mono">naeringsspesifikasjon.poster</code>), som regel lagt
-                inn av et regnskapssystem. Kodene brukes i stedet for Wenches standardfordeling,
-                og de kan ikke redigeres her. Summene må stemme med tallene over, så endrer du et
-                beløp må listen oppdateres av systemet som lagde den.
-              </p>
-              <button
-                className="mt-3 text-spruce underline underline-offset-2"
-                // Fjerningen lagres først ved «Lagre data», og vakten mot ulagrede endringer
-                // fanger et uhell. Derfor ingen bekreftelsesdialog, i tråd med resten av skjemaet.
-                onClick={() => setConfig(({ naeringsspesifikasjon: _fjernet, ...resten }) => resten)}
-              >
-                Bruk standardkoder i stedet
-              </button>
-            </div>
-          )}
-          {s.id === "resultatregnskap" && beregnSkatt && (
-            <div className="mt-4 text-sm">
-              <div className="flex flex-wrap items-center gap-3">
-                <button className={btnOutline} onClick={hentSkattForslag} disabled={skattLaster}>
-                  {skattLaster ? "Beregner…" : "Foreslå skattekostnad"}
-                </button>
-                {skattForslag !== null && (
-                  <>
-                    <span className="text-muted-foreground">
-                      Beregnet skatt (22 %): {kr(skattForslag)}
-                    </span>
-                    <button
-                      className="text-spruce underline underline-offset-2"
-                      onClick={() => oppdater("resultatregnskap.skattekostnad", skattForslag)}
-                    >
-                      Sett inn
+      <Skjemavelger valgte={skjemaer} onEndre={settSkjemaer} />
+
+      {skjemaer.length === 0 ? (
+        <Panel tone="advarsel" tittel="Ingen skjema valgt">
+          Kryss av for minst ett skjema over, så viser Wenche feltene du må fylle inn.
+        </Panel>
+      ) : (
+        <>
+          {SEKSJONER.filter((s) => gjelder(s.skjema, skjemaer)).map((s) => (
+            <section key={s.tittel} id={s.id} className="scroll-mt-32">
+              <h3 className="mb-4 font-display text-xl font-normal">{s.tittel}</h3>
+              <Feltrutenett
+                felter={synligeFelter(s, skjemaer)}
+                config={config}
+                oppdater={oppdater}
+                laasteFelter={laasteFelter}
+              />
+              {s.id === "skattemelding" && antallEgneKoder > 0 && (
+                <div className="mt-4 rounded-sm border border-border bg-background p-4 text-sm">
+                  <p className={monoLabel}>Eksakte grupperingskoder</p>
+                  <p className="mt-2 leading-relaxed text-muted-foreground">
+                    Denne konfigurasjonen har en egen kodefordeling for næringsspesifikasjonen
+                    ({antallEgneKoder} {antallEgneKoder === 1 ? "post" : "poster"} under{" "}
+                    <code className="font-mono">naeringsspesifikasjon.poster</code>), som regel lagt
+                    inn av et regnskapssystem. Kodene brukes i stedet for Wenches standardfordeling,
+                    og de kan ikke redigeres her. Summene må stemme med tallene over, så endrer du et
+                    beløp må listen oppdateres av systemet som lagde den.
+                  </p>
+                  <button
+                    className="mt-3 text-spruce underline underline-offset-2"
+                    // Fjerningen lagres først ved «Lagre data», og vakten mot ulagrede endringer
+                    // fanger et uhell. Derfor ingen bekreftelsesdialog, i tråd med resten av skjemaet.
+                    onClick={() => setConfig(({ naeringsspesifikasjon: _fjernet, ...resten }) => resten)}
+                  >
+                    Bruk standardkoder i stedet
+                  </button>
+                </div>
+              )}
+              {s.id === "resultatregnskap" && beregnSkatt && (
+                <div className="mt-4 text-sm">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button className={btnOutline} onClick={hentSkattForslag} disabled={skattLaster}>
+                      {skattLaster ? "Beregner…" : "Foreslå skattekostnad"}
                     </button>
-                  </>
-                )}
+                    {skattForslag !== null && (
+                      <>
+                        <span className="text-muted-foreground">
+                          Beregnet skatt (22 %): {kr(skattForslag)}
+                        </span>
+                        <button
+                          className="text-spruce underline underline-offset-2"
+                          onClick={() => oppdater("resultatregnskap.skattekostnad", skattForslag)}
+                        >
+                          Sett inn
+                        </button>
+                      </>
+                    )}
+                  </div>
+                  {skattFeil && (
+                    <p role="alert" className="mt-2 text-red-700">
+                      {skattFeil}
+                    </p>
+                  )}
+                  {skattForslag !== null && (
+                    <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                      Forslaget er 22 % av skattepliktig inntekt slik Wenche beregner den, etter
+                      fritaksmetoden og fremført underskudd. Det dekker ikke utsatt skatt eller andre
+                      permanente forskjeller, så kontroller tallet før du fører det. Husk «Betalbar
+                      skatt» under kortsiktig gjeld hvis skatten ikke er betalt ved årsslutt.
+                    </p>
+                  )}
+                </div>
+              )}
+              {s.id === "balanse" && (
+                <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1 text-sm">
+                  <span className="text-muted-foreground">Sum eiendeler: {kr(sumEiendeler)}</span>
+                  <span className="text-muted-foreground">Sum EK + gjeld: {kr(sumEkGjeld)}</span>
+                  <span className={balansererOk ? "text-spruce" : "text-red-700"}>
+                    {balansererOk ? "Balansen går opp" : `Differanse: ${kr(diff)}`}
+                  </span>
+                </div>
+              )}
+            </section>
+          ))}
+
+          {regnskap && (
+            <details id="fjoraaret" className="scroll-mt-32 border-t border-border pt-6">
+              <summary className="cursor-pointer font-display text-xl font-normal">
+                Fjorårets tall
+              </summary>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                Sammenligningstall for fjoråret, påkrevd etter regnskapsloven. Kan stå tomt kun
+                hvis selskapet ble stiftet i dette regnskapsåret og ikke har et fjorår å
+                sammenligne med. Importerer du fra Bodil, er disse allerede fylt inn.
+              </p>
+              <div className="mt-4">
+                <Feltrutenett felter={FJORARET_FELTER} config={config} oppdater={oppdater} />
               </div>
-              {skattFeil && (
-                <p role="alert" className="mt-2 text-red-700">
-                  {skattFeil}
-                </p>
-              )}
-              {skattForslag !== null && (
-                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                  Forslaget er 22 % av skattepliktig inntekt slik Wenche beregner den, etter
-                  fritaksmetoden og fremført underskudd. Det dekker ikke utsatt skatt eller andre
-                  permanente forskjeller, så kontroller tallet før du fører det. Husk «Betalbar
-                  skatt» under kortsiktig gjeld hvis skatten ikke er betalt ved årsslutt.
-                </p>
-              )}
-            </div>
+            </details>
           )}
-          {s.id === "balanse" && (
-            <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1 text-sm">
-              <span className="text-muted-foreground">Sum eiendeler: {kr(sumEiendeler)}</span>
-              <span className="text-muted-foreground">Sum EK + gjeld: {kr(sumEkGjeld)}</span>
-              <span className={balansererOk ? "text-spruce" : "text-red-700"}>
-                {balansererOk ? "Balansen går opp" : `Differanse: ${kr(diff)}`}
-              </span>
-            </div>
-          )}
-        </section>
-      ))}
 
-      <details id="fjoraaret" className="scroll-mt-32 border-t border-border pt-6">
-        <summary className="cursor-pointer font-display text-xl font-normal">
-          Fjorårets tall
-        </summary>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Sammenligningstall for fjoråret, påkrevd etter regnskapsloven. Kan stå tomt kun
-          hvis selskapet ble stiftet i dette regnskapsåret og ikke har et fjorår å
-          sammenligne med. Importerer du fra Bodil, er disse allerede fylt inn.
-        </p>
-        <div className="mt-4">
-          <Feltrutenett felter={FJORARET_FELTER} config={config} oppdater={oppdater} />
-        </div>
-      </details>
+          <section id="aksjonaerer" className="scroll-mt-32">
+            <h3 className="mb-4 font-display text-xl font-normal">Aksjonærer</h3>
+            <AksjonaerListe
+              aksjonaerer={aksjonaerer}
+              nokler={nokler}
+              onEndre={settAksj}
+              onFjern={fjernAksj}
+              onLeggTil={leggTilAksj}
+            />
+            {skjemaer.includes("aksjonaer") &&
+              (aksjonaerer.some((a) => Number(a.utbytte_utbetalt) > 0) ||
+                !!hent(config, UTBYTTE_VEDTAKSDATO_FELT.key)) && (
+              <div className="mt-6">
+                <Feltrutenett felter={[UTBYTTE_VEDTAKSDATO_FELT]} config={config} oppdater={oppdater} />
+              </div>
+            )}
+          </section>
 
-      <section id="aksjonaerer" className="scroll-mt-32">
-        <h3 className="mb-4 font-display text-xl font-normal">Aksjonærer</h3>
-        <AksjonaerListe
-          aksjonaerer={aksjonaerer}
-          nokler={nokler}
-          onEndre={settAksj}
-          onFjern={fjernAksj}
-          onLeggTil={leggTilAksj}
-        />
-        {(aksjonaerer.some((a) => Number(a.utbytte_utbetalt) > 0) || !!hent(config, UTBYTTE_VEDTAKSDATO_FELT.key)) && (
-          <div className="mt-6">
-            <Feltrutenett felter={[UTBYTTE_VEDTAKSDATO_FELT]} config={config} oppdater={oppdater} />
-          </div>
-        )}
-      </section>
-
-      {ekstraSeksjon}
+          {skjemaer.includes("aarsregnskap") && ekstraSeksjon}
+        </>
+      )}
 
       {lagreFeil && (
         <Panel tone="feil" tittel="Kunne ikke lagre">
           {lagreFeil}
         </Panel>
       )}
-      <button className={btnPrimar} onClick={lagre} disabled={lagrer}>
+      <button className={btnPrimar} onClick={lagre} disabled={lagrer || skjemaer.length === 0}>
         {lagrer ? "Lagrer…" : lagreEtikett}
       </button>
     </div>

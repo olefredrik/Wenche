@@ -8,13 +8,22 @@ import {
   type ApiFeil,
   type Config,
   type InnsendingFn,
+  type Innsendingstype,
 } from "@wenche/ui";
 import { api } from "./api";
 import { HOSTET_SAMTYKKE } from "./felles";
 import { sporHendelse } from "./sporing";
 import type { Me } from "./typer";
 
-export function SendFane({ config, me }: { config: Config | null; me: Me }) {
+export function SendFane({
+  config,
+  me,
+  valgte,
+}: {
+  config: Config | null;
+  me: Me;
+  valgte: Innsendingstype[];
+}) {
   if (!me.kunde_org) {
     return (
       <Panel tone="advarsel" tittel="Ikke koblet ennå">
@@ -57,6 +66,7 @@ export function SendFane({ config, me }: { config: Config | null; me: Me }) {
         env={me.env}
         org={o.org}
         samtykke={HOSTET_SAMTYKKE}
+        valgte={valgte}
       />
     </div>
   );

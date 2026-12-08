@@ -6,6 +6,7 @@ import {
   StegTittel,
   noterFraConfig,
   type Config,
+  type Innsendingstype,
   type NoterData,
 } from "@wenche/ui";
 import { api } from "./api";
@@ -15,11 +16,15 @@ export default function Tall({
   env,
   onLagret,
   onUlagret,
+  valgte,
+  onValgte,
 }: {
   config: Config | null;
   env: string;
   onLagret: (c: Config) => void;
   onUlagret: (ulagret: boolean) => void;
+  valgte: Innsendingstype[];
+  onValgte: (v: Innsendingstype[]) => void;
 }) {
   const [noter, setNoter] = useState<NoterData>(() => noterFraConfig(config));
   const [kvittering, setKvittering] = useState<string | null>(null);
@@ -34,8 +39,8 @@ export default function Tall({
   return (
     <div className="space-y-6">
       <StegTittel tittel="Tall">
-        Fyll inn selskapsopplysninger, regnskap, balanse, skattemelding og aksjonærer. Trykk
-        «Lagre data» for å skrive til {env === "test" ? "config.dev.yaml" : "config.yaml"}.
+        Velg hva du skal sende inn, og fyll inn opplysningene de valgte skjemaene trenger.
+        Trykk «Lagre data» for å skrive til {env === "test" ? "config.dev.yaml" : "config.yaml"}.
       </StegTittel>
 
       <Kort>
@@ -49,6 +54,8 @@ export default function Tall({
           saftMerknad="SAF-T-filen behandles lokalt på din egen maskin og lagres ikke."
           ekstraSeksjon={<NoterSeksjon noter={noter} setNoter={setNoter} />}
           onUlagret={onUlagret}
+          valgte={valgte}
+          onValgte={onValgte}
         />
       </Kort>
 

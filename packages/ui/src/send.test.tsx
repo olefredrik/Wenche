@@ -72,4 +72,16 @@ describe("SendSeksjon", () => {
     expect((screen.getByText("Bekreft og send inn") as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryByRole("checkbox")).toBeNull();
   });
+
+  it("viser bare de valgte skjemaene, og ingen balanselinje for aksjonærregisteret alene", async () => {
+    const innsending = vi.fn<InnsendingFn>(async () => ({ dry_run: true, ok: true, feil: [], advarsler: [] }));
+    render(<SendSeksjon config={EKSEMPEL} innsending={innsending} valgte={["aksjonaer"]} />);
+    expect(screen.getAllByText("Fortsett til innsending")).toHaveLength(1);
+    expect(screen.getByText("Aksjonærregister")).toBeTruthy();
+    expect(screen.queryByText(/balansen går opp/)).toBeNull();
+    fireEvent.click(screen.getByText("Fortsett til innsending"));
+    expect(innsending).toHaveBeenLastCalledWith("aksjonaer", true, EKSEMPEL);
+    await screen.findByText(/Alt ser bra ut/);
+    expect(screen.queryByText(/balansen går opp/)).toBeNull();
+  });
 });

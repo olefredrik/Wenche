@@ -45,6 +45,44 @@ describe("DataSkjema", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("viser bare feltene de valgte skjemaene trenger", () => {
+    render(<DataSkjema onLagre={async () => {}} ekstraSeksjon={<p>Noter-seksjonen</p>} />);
+    expect(screen.getByText("Resultatregnskap")).toBeTruthy();
+    expect(screen.getByText("Noter-seksjonen")).toBeTruthy();
+    expect(screen.queryByLabelText(/Kontakt-e-post/)).toBeTruthy();
+
+    fireEvent.click(screen.getByLabelText("Skattemelding"));
+    fireEvent.click(screen.getByLabelText("Årsregnskap"));
+
+    expect(screen.queryByText("Resultatregnskap")).toBeNull();
+    expect(screen.queryByText("Balanse")).toBeNull();
+    expect(screen.queryByText("Fjorårets tall")).toBeNull();
+    expect(screen.queryByText("Noter-seksjonen")).toBeNull();
+    expect(screen.queryByLabelText(/Daglig leder/)).toBeNull();
+    expect(screen.getByText("Aksjonærer")).toBeTruthy();
+    expect(screen.getByLabelText(/Aksjekapital \(kr\)/)).toBeTruthy();
+  });
+
+  it("lagrer uten nullfylte regnskapstall når bare aksjonærregisteret er valgt", async () => {
+    const onLagre = vi.fn<(c: Config) => Promise<void>>(async () => {});
+    const onValgte = vi.fn();
+    render(<DataSkjema onLagre={onLagre} onValgte={onValgte} />);
+    fireEvent.click(screen.getByLabelText("Skattemelding"));
+    fireEvent.click(screen.getByLabelText("Årsregnskap"));
+    expect(onValgte).toHaveBeenLastCalledWith(["aksjonaer"]);
+    fireEvent.click(screen.getByText("Lagre data"));
+    await waitFor(() => expect(onLagre).toHaveBeenCalledTimes(1));
+    const lagret = onLagre.mock.calls[0][0];
+    expect(lagret.resultatregnskap).toBeUndefined();
+    expect(lagret.balanse).toBeUndefined();
+  });
+
+  it("deaktiverer lagring når ingen skjema er valgt", () => {
+    render(<DataSkjema onLagre={async () => {}} valgte={[]} />);
+    expect(screen.getByText("Ingen skjema valgt")).toBeTruthy();
+    expect((screen.getByText("Lagre data") as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it("legger til og fjerner aksjonærer med stabile rader", () => {
     render(<DataSkjema onLagre={async () => {}} />);
     fireEvent.click(screen.getByText("+ Legg til aksjonær"));

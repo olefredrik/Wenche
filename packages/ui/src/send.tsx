@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { feilmelding } from "./api";
+import { ALLE_INNSENDINGER, type Innsendingstype } from "./felter";
 import { Kort, Liste, Panel, SeksjonsNav } from "./komponenter";
 import { Modal } from "./modal";
 import { kr, oppsummer, type Oppsummering } from "./skjemadata";
@@ -38,7 +39,7 @@ const KVITTERING_ETIKETT: Record<string, string> = {
   oppgavegiversLeveranseReferanse: "Leveranse-referanse",
 };
 
-const STANDARD_TYPER: [string, string][] = [
+const STANDARD_TYPER: [Innsendingstype, string][] = [
   ["aarsregnskap", "Årsregnskap"],
   ["aksjonaer", "Aksjonærregister"],
   ["skattemelding", "Skattemelding"],
@@ -154,11 +155,14 @@ function BekreftModal({
   sender,
   samtykke,
   klage,
+  visBalanse,
   onBekreft,
   onAvbryt,
 }: {
   navn: string;
   o: Oppsummering;
+  // Balansen sendes ikke med aksjonærregisteroppgaven, så den vises bare for regnskapsskjemaene.
+  visBalanse: boolean;
   validering: Validering | null;
   sender: boolean;
   samtykke: React.ReactNode;
@@ -178,8 +182,13 @@ function BekreftModal({
           {o.navn || "Selskap"} · org {o.org}
         </p>
         <p className="mt-1 text-muted-foreground">
-          Regnskapsår {o.aar} · {o.antallAksjonaerer} aksjonær(er) ·{" "}
-          {o.balansererOk ? "balansen går opp" : `balanse-differanse ${kr(o.balanseDiff)}`}
+          Regnskapsår {o.aar} · {o.antallAksjonaerer} aksjonær(er)
+          {visBalanse && (
+            <>
+              {" · "}
+              {o.balansererOk ? "balansen går opp" : `balanse-differanse ${kr(o.balanseDiff)}`}
+            </>
+          )}
         </p>
       </div>
 
@@ -270,7 +279,8 @@ export function SendSeksjon({
   env,
   org,
   samtykke = STANDARD_SAMTYKKE,
-  typer = STANDARD_TYPER,
+  typer,
+  valgte = ALLE_INNSENDINGER,
 }: {
   config: Config;
   innsending: InnsendingFn;
@@ -278,7 +288,11 @@ export function SendSeksjon({
   org?: string;
   samtykke?: React.ReactNode;
   typer?: [string, string][];
+  // Skjemaene brukeren skal sende inn; standardlista filtreres på dem.
+  valgte?: Innsendingstype[];
 }) {
+  const liste: [string, string][] = typer ?? STANDARD_TYPER.filter(([t]) => valgte.includes(t));
+  const regnskap = liste.some(([t]) => t !== "aksjonaer");
   const [bekreft, setBekreft] = useState<{ type: string; navn: string } | null>(null);
   const [validering, setValidering] = useState<Validering | null>(null);
   const [sender, setSender] = useState(false);
@@ -343,11 +357,16 @@ export function SendSeksjon({
             {o.navn || "Selskap"} · org {o.org}
           </p>
           <p className="mt-1 text-muted-foreground">
-            Regnskapsår {o.aar} · {o.antallAksjonaerer} aksjonær(er) ·{" "}
-            {o.balansererOk ? (
-              <span className="text-spruce">balansen går opp</span>
-            ) : (
-              <span className="text-red-700">balanse-differanse {kr(o.balanseDiff)}</span>
+            Regnskapsår {o.aar} · {o.antallAksjonaerer} aksjonær(er)
+            {regnskap && (
+              <>
+                {" · "}
+                {o.balansererOk ? (
+                  <span className="text-spruce">balansen går opp</span>
+                ) : (
+                  <span className="text-red-700">balanse-differanse {kr(o.balanseDiff)}</span>
+                )}
+              </>
             )}
           </p>
         </div>
@@ -359,7 +378,7 @@ export function SendSeksjon({
           </span>
         </p>
         <div className="mt-5 space-y-3">
-          {typer.map(([t, navn]) => (
+          {liste.map(([t, navn]) => (
             <div key={t} className="flex flex-wrap items-center gap-3">
               <span className="w-40 text-sm">{navn}</span>
               <button
@@ -383,6 +402,7 @@ export function SendSeksjon({
           sender={sender}
           samtykke={samtykke}
           klage={klage}
+          visBalanse={bekreft.type !== "aksjonaer"}
           onBekreft={bekreftSend}
           onAvbryt={lukkBekreft}
         />
