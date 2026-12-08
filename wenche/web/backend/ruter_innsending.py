@@ -37,4 +37,5 @@ router = innsending.lag_router(
     env=miljo.aktiv_env,
     transform=miljo.med_test_org,
     hint_403=hint_403,
+    ekstra_advarsler=miljo.test_org_advarsler,
 )

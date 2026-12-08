@@ -39,7 +39,7 @@ function Steg({
 
 export default function Oppsett({ env }: { env: string }) {
   const [status, setStatus] = useState<OppsettStatus | null>(null);
-  const [cred, setCred] = useState({ client_id: "", kid: "", orgnr: "" });
+  const [cred, setCred] = useState({ client_id: "", kid: "", orgnr: "", orgnavn: "" });
   const [sysState, setSysState] = useState<SysState>("laster");
   const [confirmUrl, setConfirmUrl] = useState<string | null>(null);
   const [melding, setMelding] = useState<{ tone: "ok" | "feil"; tekst: string } | null>(null);
@@ -53,7 +53,12 @@ export default function Oppsett({ env }: { env: string }) {
   const last = async () => {
     const s = await api.oppsettStatus();
     setStatus(s);
-    setCred({ client_id: s.credentials.client_id, kid: s.credentials.kid, orgnr: s.credentials.orgnr });
+    setCred({
+      client_id: s.credentials.client_id,
+      kid: s.credentials.kid,
+      orgnr: s.credentials.orgnr,
+      orgnavn: s.credentials.orgnavn ?? "",
+    });
     setConfirmUrl(s.systembruker.confirm_url);
     // Hent ekte systembruker-status fra Altinn når det finnes en forespørsel og creds er på plass.
     if (s.systembruker.har_forespoersel && s.credentials.komplett && s.nokkel.ok) {
@@ -199,7 +204,21 @@ export default function Oppsett({ env }: { env: string }) {
             value={cred.orgnr}
             onChange={(v) => setCred({ ...cred, orgnr: v })}
           />
+          {env === "test" && (
+            <Inn
+              label="Test-orgens navn (Enhetsregisteret)"
+              value={cred.orgnavn}
+              onChange={(v) => setCred({ ...cred, orgnavn: v })}
+            />
+          )}
         </div>
+        {env === "test" && (
+          <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+            I testmodus sender Wenche for test-orgen uansett hva som står under «Tall». Fyll inn
+            navnet test-orgen har i Enhetsregisteret, så brukes det også. Altinn avviser
+            årsregnskapet hvis navnet ikke stemmer.
+          </p>
+        )}
         <button className={`${btnPrimar} mt-4`} onClick={lagreCred} disabled={lagrer}>
           {lagrer ? "Lagrer…" : "Lagre konfigurasjon"}
         </button>

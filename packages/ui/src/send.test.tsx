@@ -84,4 +84,20 @@ describe("SendSeksjon", () => {
     await screen.findByText(/Alt ser bra ut/);
     expect(screen.queryByText(/balansen går opp/)).toBeNull();
   });
+
+  it("viser selskapet innsendingen faktisk går for, når det avviker fra config (testmodus)", async () => {
+    const innsending = vi.fn<InnsendingFn>(async () => ({ dry_run: true, ok: true, feil: [], advarsler: [] }));
+    render(
+      <SendSeksjon
+        config={EKSEMPEL}
+        innsending={innsending}
+        sendesFor={{ org: "310943223", navn: "TESTORG AS", merknad: "test-org" }}
+      />,
+    );
+    expect(screen.getByText(/TESTORG AS · org 310943223 \(test-org\)/)).toBeTruthy();
+    expect(screen.queryByText(/org 312463938/)).toBeNull();
+    fireEvent.click(screen.getAllByText("Fortsett til innsending")[0]);
+    await screen.findByText(/Alt ser bra ut/);
+    expect(screen.getAllByText(/TESTORG AS · org 310943223 \(test-org\)/)).toHaveLength(2);
+  });
 });

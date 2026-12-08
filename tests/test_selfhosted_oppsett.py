@@ -38,6 +38,7 @@ def klient(tmp_path, monkeypatch):
         "MASKINPORTEN_KID_TEST",
         "ORG_NUMMER",
         "SKD_TEST_ORG_NUMMER",
+        "SKD_TEST_ORG_NAVN",
     ):
         monkeypatch.delenv(var, raising=False)
     # Pek nøkkelstien bort fra repoets ekte PEM-fil.
@@ -83,6 +84,23 @@ def test_lagre_credentials_skriver_miljosuffiks(klient):
 
     status = klient.get("/api/oppsett/status").json()
     assert status["credentials"]["komplett"] is True
+
+
+def test_lagre_credentials_lagrer_testorgens_navn(klient):
+    r = klient.put(
+        "/api/oppsett/credentials",
+        json={"client_id": "k", "kid": "i", "orgnr": "310137715", "orgnavn": " TESTORG AS "},
+    )
+    assert r.status_code == 200, r.text
+    innhold = miljo._BRUKER_ENV_FIL.read_text(encoding="utf-8")
+    assert "SKD_TEST_ORG_NAVN" in innhold and "TESTORG AS" in innhold
+    assert klient.get("/api/oppsett/status").json()["credentials"]["orgnavn"] == "TESTORG AS"
+
+    # Tomt navn fjerner det igjen.
+    klient.put(
+        "/api/oppsett/credentials", json={"client_id": "k", "kid": "i", "orgnr": "310137715"}
+    )
+    assert klient.get("/api/oppsett/status").json()["credentials"]["orgnavn"] == ""
 
 
 def test_lagre_nokkel_avviser_ikke_pem(klient):

@@ -22,7 +22,7 @@ export const api = {
     req<LagreConfigSvar>("/api/config", { method: "PUT", body: JSON.stringify(config) }),
 
   oppsettStatus: () => req<OppsettStatus>("/api/oppsett/status"),
-  lagreCredentials: (body: { client_id: string; kid: string; orgnr: string }) =>
+  lagreCredentials: (body: { client_id: string; kid: string; orgnr: string; orgnavn: string }) =>
     req<{ ok: boolean }>("/api/oppsett/credentials", { method: "PUT", body: JSON.stringify(body) }),
   lagreNokkel: (pem: string) =>
     req<{ ok: boolean }>("/api/oppsett/nokkel", { method: "POST", body: JSON.stringify({ pem }) }),

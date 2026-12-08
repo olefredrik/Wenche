@@ -175,6 +175,7 @@ def lag_router(
     transform: Callable[[dict], dict] = lambda config: config,
     forbered: Callable[[Request, dict], str] = org_fra_config,
     hint_403: Callable[[], str | None] = lambda: None,
+    ekstra_advarsler: Callable[[str, dict], list[str]] = lambda skjema, config: [],
 ) -> APIRouter:
     """
     Ruteren /api/innsending/* for én app.
@@ -187,6 +188,8 @@ def lag_router(
     - `tokens`: TokenKilde, kalt inne i feilfellen.
     - `env`: aktivt myndighetsmiljø for klientene, lest per kall.
     - `hint_403`: tillegg til meldingen ved 403, lest per kall (self-hosted: Tenor-hintet i test).
+    - `ekstra_advarsler(skjema, config)`: advarsler lagt til dry-run-svaret, gitt config-en FØR
+      `transform` (self-hosted: at testmodus bytter org.nr. uten å kjenne testorgens navn).
 
     dry_run gir lokal validering uten nettverk og uten binding; svaret er ValideringSvar.
     """
@@ -197,13 +200,23 @@ def lag_router(
     )
     svar_modell = ValideringSvar | InnsendingSvar
 
+    def _dry_run(skjema: str, valider: Callable[[dict], dict], raa: dict, config: dict) -> dict:
+        def _kjor() -> dict:
+            svar = valider(config)
+            ekstra = ekstra_advarsler(skjema, raa)
+            if ekstra:
+                svar = {**svar, "advarsler": [*ekstra, *(svar.get("advarsler") or [])]}
+            return {"dry_run": True, **svar}
+
+        return kjoer(_kjor)
+
     @router.post("/aarsregnskap", response_model=svar_modell, response_model_exclude_none=True)
     def innsending_aarsregnskap(
         request: Request, config: dict[str, Any] = Body(...), dry_run: bool = False
     ) -> dict:
-        config = transform(config)
+        raa, config = config, transform(config)
         if dry_run:
-            return kjoer(lambda: {"dry_run": True, **tjeneste.valider_aarsregnskap(config)})
+            return _dry_run("aarsregnskap", tjeneste.valider_aarsregnskap, raa, config)
         org = forbered(request, config)
 
         def _send() -> dict:
@@ -216,9 +229,9 @@ def lag_router(
     def innsending_aksjonaer(
         request: Request, config: dict[str, Any] = Body(...), dry_run: bool = False
     ) -> dict:
-        config = transform(config)
+        raa, config = config, transform(config)
         if dry_run:
-            return kjoer(lambda: {"dry_run": True, **tjeneste.valider_aksjonaer(config)})
+            return _dry_run("aksjonaer", tjeneste.valider_aksjonaer, raa, config)
         org = forbered(request, config)
 
         def _send() -> dict:
@@ -234,9 +247,9 @@ def lag_router(
         dry_run: bool = False,
         bekreft_klage: bool = False,
     ) -> dict:
-        config = transform(config)
+        raa, config = config, transform(config)
         if dry_run:
-            return kjoer(lambda: {"dry_run": True, **tjeneste.valider_skattemelding(config)})
+            return _dry_run("skattemelding", tjeneste.valider_skattemelding, raa, config)
         org = forbered(request, config)
 
         # Henter alltid live forhåndsutfylt (riktig partsnummer + gjeldende dokument-id) for

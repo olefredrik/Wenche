@@ -55,19 +55,64 @@ def aktiv_orgnr() -> str:
     return os.getenv(orgnr_var(), "").strip()
 
 
+TEST_ORGNAVN_VAR = "SKD_TEST_ORG_NAVN"
+
+
+def test_orgnavn() -> str:
+    """Navnet testorganisasjonen har i Enhetsregisteret i tt02 (`SKD_TEST_ORG_NAVN`), eller tom."""
+    return os.getenv(TEST_ORGNAVN_VAR, "").strip()
+
+
 def med_test_org(config: dict) -> dict:
     """
     I testmiljø: bytt selskapets `org_nummer` til Tenor-test-orgnr-et du har systembruker for
     (`SKD_TEST_ORG_NUMMER`), uavhengig av hva som står i config. Det gjør at hele kjeden (XML,
     Altinn-instans, validering) bruker samme org som systembrukeren er godkjent for, så org-
     mismatch (403) ikke kan oppstå når man tørrtrener med eksempeldata. No-op i prod.
+
+    Er `SKD_TEST_ORG_NAVN` satt, byttes også selskapsnavnet. Altinns årsregnskapsskjema avviser
+    innsendingen (409 ved fullføring) når navnet ikke er orgens navn i Enhetsregisteret.
     """
     if not er_test():
         return config
     test_org = os.getenv("SKD_TEST_ORG_NUMMER", "").strip()
     if not test_org:
         return config
-    return {**config, "selskap": {**(config.get("selskap") or {}), "org_nummer": test_org}}
+    selskap = {**(config.get("selskap") or {}), "org_nummer": test_org}
+    if navn := test_orgnavn():
+        selskap["navn"] = navn
+    return {**config, "selskap": selskap}
+
+
+def test_org_advarsler(skjema: str, config: dict) -> list[str]:
+    """
+    Advarsel i dry-run av årsregnskapet når testmodus bytter org.nr. men ikke kjenner navnet.
+    `config` er brukerens config FØR med_test_org. Står testorgens org.nr. alt i config, regner
+    vi med at navnet også er riktig, og sier ingenting.
+    """
+    if skjema != "aarsregnskap" or not er_test() or test_orgnavn():
+        return []
+    test_org = os.getenv("SKD_TEST_ORG_NUMMER", "").strip()
+    config_org = str((config.get("selskap") or {}).get("org_nummer", "")).strip()
+    if not test_org or config_org == test_org:
+        return []
+    # Navnet kan ikke slås opp (Tenor-orgene finnes ikke i det åpne Enhetsregisteret), så det
+    # kan godt være riktig alt. Vis derfor navnet som sendes, så brukeren kan kontrollere det,
+    # og pek på feltet (med dets egen etikett) som tar bort merknaden for godt.
+    navn = str((config.get("selskap") or {}).get("navn", "")).strip()
+    if not navn:
+        sjekk = f"Sjekk selskapsnavnet: årsregnskapet sendes for test-orgen {test_org} uten navn."
+    else:
+        sjekk = (
+            f"Sjekk selskapsnavnet: årsregnskapet sendes for test-orgen {test_org} med navnet "
+            f"«{navn}» fra «Tall». Er ikke det navnet test-orgen har i Tenor, avviser Altinn "
+            f"innsendingen."
+        )
+    return [
+        f"{sjekk} Fyll inn test-orgens navn i feltet «Test-orgens navn (Enhetsregisteret)» på "
+        f"«Oppsett»-siden, så brukes det automatisk og merknaden forsvinner. "
+        f"(Bruker du .env direkte, sett {TEST_ORGNAVN_VAR}.)"
+    ]
 
 
 def les_konfig_for_milj(navn: str, env: str | None = None, default: str = "") -> str:

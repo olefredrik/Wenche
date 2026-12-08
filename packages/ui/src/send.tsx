@@ -180,6 +180,7 @@ function BekreftModal({
       <div className="mt-4 rounded-sm border border-border bg-paper p-4 text-sm">
         <p className="font-medium">
           {o.navn || "Selskap"} · org {o.org}
+          {o.orgMerknad && ` (${o.orgMerknad})`}
         </p>
         <p className="mt-1 text-muted-foreground">
           Regnskapsår {o.aar} · {o.antallAksjonaerer} aksjonær(er)
@@ -281,6 +282,7 @@ export function SendSeksjon({
   samtykke = STANDARD_SAMTYKKE,
   typer,
   valgte = ALLE_INNSENDINGER,
+  sendesFor,
 }: {
   config: Config;
   innsending: InnsendingFn;
@@ -290,6 +292,9 @@ export function SendSeksjon({
   typer?: [string, string][];
   // Skjemaene brukeren skal sende inn; standardlista filtreres på dem.
   valgte?: Innsendingstype[];
+  // Selskapet innsendingen faktisk går for, når det avviker fra config-en. Self-hosted i
+  // testmodus bytter inn test-orgen på serveren, og oppsummeringen skal vise den.
+  sendesFor?: { navn?: string; org: string; merknad: string };
 }) {
   const liste: [string, string][] = typer ?? STANDARD_TYPER.filter(([t]) => valgte.includes(t));
   const regnskap = liste.some(([t]) => t !== "aksjonaer");
@@ -299,7 +304,14 @@ export function SendSeksjon({
   const [utfall, setUtfall] = useState<Utfall | null>(null);
   const [klage, setKlage] = useState<string | null>(null);
 
-  const o = oppsummer(config);
+  const o: Oppsummering = sendesFor
+    ? {
+        ...oppsummer(config),
+        org: sendesFor.org,
+        orgMerknad: sendesFor.merknad,
+        ...(sendesFor.navn ? { navn: sendesFor.navn } : {}),
+      }
+    : oppsummer(config);
 
   // Steg 1 av innsending: åpne bekreft-modal og kontroller tallene (dry-run).
   const aapneBekreft = async (type: string, navn: string) => {
@@ -355,6 +367,7 @@ export function SendSeksjon({
         <div className="mt-4 rounded-sm border border-border bg-background p-4 text-sm">
           <p className="font-medium">
             {o.navn || "Selskap"} · org {o.org}
+            {o.orgMerknad && ` (${o.orgMerknad})`}
           </p>
           <p className="mt-1 text-muted-foreground">
             Regnskapsår {o.aar} · {o.antallAksjonaerer} aksjonær(er)

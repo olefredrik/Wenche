@@ -88,6 +88,7 @@ def klient(monkeypatch):
     monkeypatch.setattr(miljo, "_AKTIV_ENV", miljo._AKTIV_ENV)
     monkeypatch.setenv("WENCHE_ENV", "test")
     monkeypatch.setenv("SKD_TEST_ORG_NUMMER", "310137715")
+    monkeypatch.delenv("SKD_TEST_ORG_NAVN", raising=False)
     with TestClient(
         lag_app(env="test", serve_spa=False),
         # Vakten i vakt.py krever loopback-Host og klientheaderen på endringskall.
@@ -133,6 +134,26 @@ def test_dryrun_aksjonaer_ok_uten_regnskapstall(klient):
     data = r.json()
     assert data["ok"] is True, data
     assert data["feil"] == []
+
+
+def test_dryrun_aarsregnskap_advarer_naar_testorgens_navn_mangler(klient):
+    # Eksempeldata har et annet org.nr. enn testorgen. Testmodus bytter org.nr., men uten
+    # SKD_TEST_ORG_NAVN står navnet fra config, og det avviser Altinn ved fullføring.
+    cfg = _gyldig_config(org="312463938")
+    r = klient.post("/api/innsending/aarsregnskap?dry_run=true", json=cfg)
+    assert r.status_code == 200, r.text
+    data = r.json()
+    assert data["ok"] is True  # en advarsel, ikke en blokkering
+    assert any("SKD_TEST_ORG_NAVN" in a for a in data["advarsler"])
+
+
+def test_dryrun_aarsregnskap_uten_advarsel_naar_navnet_er_satt(klient, monkeypatch):
+    monkeypatch.setenv("SKD_TEST_ORG_NAVN", "TESTORG AS")
+    r = klient.post(
+        "/api/innsending/aarsregnskap?dry_run=true", json=_gyldig_config(org="312463938")
+    )
+    assert r.status_code == 200, r.text
+    assert not any("SKD_TEST_ORG_NAVN" in a for a in r.json().get("advarsler", []))
 
 
 def test_dryrun_skattemelding_ok(klient):

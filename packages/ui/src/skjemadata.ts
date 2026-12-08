@@ -142,6 +142,8 @@ export interface Oppsummering {
   balanseDiff: number;
   balansererOk: boolean;
   antallAksjonaerer: number;
+  // Tillegg etter org.nr. når innsendingen går for en annen org enn config-ens (testmodus).
+  orgMerknad?: string;
 }
 
 export function sumBalanse(config: Config | null | undefined): { eiendeler: number; ekGjeld: number } {
