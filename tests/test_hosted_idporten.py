@@ -281,6 +281,122 @@ def test_callback_avvist_ved_feil_state(klient, monkeypatch):
     assert klient.get("/api/auth/me").json()["invited"] is False
 
 
+def test_navn_fra_claims_faller_tilbake_til_fornavn_og_etternavn():
+    assert idp._navn_fra_claims({"name": "  Ole Fredrik Lie "}) == "Ole Fredrik Lie"
+    assert idp._navn_fra_claims({"given_name": "Ole Fredrik", "family_name": "Lie"}) == (
+        "Ole Fredrik Lie"
+    )
+    assert idp._navn_fra_claims({"name": "", "family_name": "Lie"}) == "Lie"
+    assert idp._navn_fra_claims({"sub": "x", "pid": "12345678901"}) == ""
+
+
+def _forbud_mot_brreg(monkeypatch):
+    import hosted.api.auth as auth_mod
+
+    def feil(*a, **k):
+        raise AssertionError("skal ikke slå opp i Enhetsregisteret uten verifisert navn")
+
+    monkeypatch.setattr(auth_mod.httpx, "get", feil)
+
+
+def test_callback_uten_navn_slipper_inn_med_altinn_lista(klient, monkeypatch):
+    """
+    ID-porten sender av og til id_token uten navn. Med Altinn-lista på trengs ikke navnet
+    (autoriserte parter er beviset), så innloggingen skal lykkes uten feilbanner.
+    """
+    r = _logg_inn(klient, monkeypatch, navn="", access_token="hemmelig-token")
+    assert "idp_feil" not in r.headers["location"]
+    me = klient.get("/api/auth/me").json()
+    assert me["invited"] is True
+    assert me["via_idporten"] is True
+    assert me["navn"] is None
+    assert me["invite_org"] is None
+    s = _sesjon(klient)
+    assert "idporten_navn" not in s
+    assert s.get("idporten_access_token") == "hemmelig-token"
+
+
+def test_uten_navn_hele_flyten_via_altinn_lista(klient, monkeypatch):
+    """Ende-til-ende uten navn: hent lista fra Altinn, velg selskapet, økten bindes."""
+    _logg_inn(klient, monkeypatch, navn="")
+    _stub_altinn(monkeypatch, [_part("922020523", "OFL Holding AS")])
+    lista = klient.get("/api/auth/idporten/organisasjoner").json()
+    assert lista["organisasjoner"] == [{"orgnr": "922020523", "navn": "OFL Holding AS"}]
+    r = klient.post("/api/auth/idporten/velg-org", json={"org": "922020523"}).json()
+    assert r == {"ok": True, "invite_org": "922020523"}
+    assert klient.get("/api/auth/me").json()["invite_org"] == "922020523"
+
+
+def test_callback_uten_navn_avvises_uten_altinn_lista(klient_uten_reportees, monkeypatch):
+    """Uten Altinn-lista er navnematchen eneste vei til et selskap, så tomt navn stopper som før."""
+    r = _logg_inn(klient_uten_reportees, monkeypatch, navn="", scope="openid profile")
+    assert parse_qs(urlparse(r.headers["location"]).query)["idp_feil"] == ["navn_mangler"]
+    assert klient_uten_reportees.get("/api/auth/me").json()["invited"] is False
+
+
+def test_callback_uten_navn_og_uten_access_token_avvises(klient, monkeypatch):
+    """Altinn-lista på, men tokensvaret manglet access_token: ingen vei videre, så stopp."""
+    r = _logg_inn(klient, monkeypatch, navn="", access_token="")
+    assert parse_qs(urlparse(r.headers["location"]).query)["idp_feil"] == ["navn_mangler"]
+    assert klient.get("/api/auth/me").json()["invited"] is False
+
+
+def test_velg_org_uten_navn_gir_forklaring_uten_oppslag(klient, monkeypatch):
+    """Manuell orgnr (brreg-navnematch) uten verifisert navn: rolig forklaring, ingen binding."""
+    _logg_inn(klient, monkeypatch, navn="")
+    _forbud_mot_brreg(monkeypatch)
+    r = klient.post("/api/auth/velg-org", json={"org": "922020523"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["ok"] is False
+    assert "navnet ditt" in body["feil"]
+    assert body["kontakt"] == "mailto:test@wenche.cloud"
+    assert klient.get("/api/auth/me").json()["invite_org"] is None
+
+
+def test_ny_innlogging_uten_navn_arver_ikke_forrige_navn(klient, monkeypatch):
+    """
+    Sesjonscookien tømmes ikke ved ny innlogging. En innlogging uten navn i samme nettleser skal
+    likevel aldri arve forrige persons navn, ellers kunne den bestå rollesjekken på feil grunnlag.
+    """
+    _logg_inn(klient, monkeypatch, navn="Ole Fredrik Lie", access_token="token-1")
+    assert _sesjon(klient).get("idporten_navn") == "Ole Fredrik Lie"
+    _logg_inn(klient, monkeypatch, navn="", access_token="token-2")
+    s = _sesjon(klient)
+    assert "idporten_navn" not in s
+    assert s.get("idporten_access_token") == "token-2"
+    assert klient.get("/api/auth/me").json()["navn"] is None
+    _forbud_mot_brreg(monkeypatch)
+    assert klient.post("/api/auth/velg-org", json={"org": "922020523"}).json()["ok"] is False
+
+
+def test_ny_innlogging_uten_access_token_arver_ikke_forrige_token(klient, monkeypatch):
+    """Et access_token fra forrige innlogging skal ikke bli liggende når det nye svaret mangler det."""
+    _logg_inn(klient, monkeypatch, navn="Ole Fredrik Lie", access_token="token-1")
+    _logg_inn(klient, monkeypatch, navn="Kari Nordmann", access_token="")
+    s = _sesjon(klient)
+    assert s.get("idporten_navn") == "Kari Nordmann"
+    assert "idporten_access_token" not in s
+
+
+def test_ny_innlogging_arver_ikke_forrige_selskap(klient, monkeypatch):
+    """
+    En ny innlogging i en nettleser som er koblet til et selskap, starter på valg av selskap.
+    Bundet selskap og påbegynt forespørsel fra forrige økt skal ikke følge med.
+    """
+    _logg_inn(klient, monkeypatch, navn="Ole Fredrik Lie")
+    _stub_altinn(monkeypatch, [_part("922020523", "OFL Holding AS")])
+    assert klient.post("/api/auth/idporten/velg-org", json={"org": "922020523"}).json()["ok"]
+    assert klient.get("/api/auth/me").json()["invite_org"] == "922020523"
+
+    _logg_inn(klient, monkeypatch, navn="")
+    me = klient.get("/api/auth/me").json()
+    assert me["invited"] is True and me["via_idporten"] is True
+    assert me["invite_org"] is None
+    assert me["kunde_org"] is None
+    assert me["navn"] is None
+
+
 def test_velg_org_match_binder(klient, monkeypatch):
     _logg_inn(klient, monkeypatch, navn="Ole Fredrik Lie")
     _stub_brreg(monkeypatch, _brreg_rollesvar("Ole Fredrik Lie"))
