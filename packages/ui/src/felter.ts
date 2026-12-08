@@ -4,18 +4,31 @@
 
 export type FeltType = "number" | "text" | "checkbox" | "date";
 
+// De tre innsendingene. Samme nøkler som innsendings- og dokumentrutene i backend.
+export type Innsendingstype = "aksjonaer" | "skattemelding" | "aarsregnskap";
+export const ALLE_INNSENDINGER: Innsendingstype[] = ["aksjonaer", "skattemelding", "aarsregnskap"];
+
+const REGNSKAP: Innsendingstype[] = ["skattemelding", "aarsregnskap"];
+
 export interface Felt {
   key: string; // punkt-sti inn i config, f.eks. "selskap.navn"
   label: string;
   type?: FeltType;
   help?: string;
   valgfri?: boolean; // utelates fra config med mindre brukeren fyller den inn
+  skjema?: Innsendingstype[]; // vises bare når ett av disse er valgt; uten = alle
 }
 
 export interface Seksjon {
   id: string;
   tittel: string;
   felter: Felt[];
+  skjema?: Innsendingstype[]; // vises bare når ett av disse er valgt; uten = alle
+}
+
+// Sann når feltet/seksjonen trengs av minst ett av de valgte skjemaene.
+export function gjelder(skjema: Innsendingstype[] | undefined, valgte: Innsendingstype[]): boolean {
+  return !skjema || skjema.some((t) => valgte.includes(t));
 }
 
 export const RESULTAT_FELTER: Felt[] = [
@@ -92,8 +105,8 @@ export const SEKSJONER: Seksjon[] = [
     felter: [
       { key: "selskap.navn", label: "Selskapsnavn", type: "text" },
       { key: "selskap.org_nummer", label: "Organisasjonsnummer", type: "text", help: "9 siffer" },
-      { key: "selskap.daglig_leder", label: "Daglig leder", type: "text" },
-      { key: "selskap.styreleder", label: "Styreleder", type: "text" },
+      { key: "selskap.daglig_leder", label: "Daglig leder", type: "text", skjema: REGNSKAP },
+      { key: "selskap.styreleder", label: "Styreleder", type: "text", skjema: REGNSKAP },
       { key: "selskap.forretningsadresse", label: "Forretningsadresse", type: "text" },
       { key: "selskap.stiftelsesaar", label: "Stiftelsesår", type: "number" },
       {
@@ -106,15 +119,17 @@ export const SEKSJONER: Seksjon[] = [
       { key: "selskap.aksjekapital", label: "Aksjekapital (kr)", type: "number" },
       {
         key: "selskap.tinginnskudd_ved_stiftelse",
+        skjema: REGNSKAP,
         label: "Tinginnskudd ved stiftelse (kr)",
         type: "number",
         valgfri: true,
         help: "Kun i første regnskapsår, hvis selskapet ble stiftet med annet enn penger (typisk aksjer). Tom = alt innskutt kontant",
       },
-      { key: "selskap.kontakt_epost", label: "Kontakt-e-post", type: "text" },
+      { key: "selskap.kontakt_epost", label: "Kontakt-e-post", type: "text", skjema: ["aksjonaer"] },
       { key: "regnskapsaar", label: "Regnskapsår", type: "number" },
       {
         key: "regnskapsstart",
+        skjema: REGNSKAP,
         label: "Regnskapsperiode fra",
         type: "date",
         valgfri: true,
@@ -122,6 +137,7 @@ export const SEKSJONER: Seksjon[] = [
       },
       {
         key: "regnskapsslutt",
+        skjema: REGNSKAP,
         label: "Regnskapsperiode til",
         type: "date",
         valgfri: true,
@@ -129,11 +145,12 @@ export const SEKSJONER: Seksjon[] = [
       },
     ],
   },
-  { id: "resultatregnskap", tittel: "Resultatregnskap", felter: RESULTAT_FELTER },
-  { id: "balanse", tittel: "Balanse", felter: BALANSE_FELTER },
+  { id: "resultatregnskap", tittel: "Resultatregnskap", felter: RESULTAT_FELTER, skjema: REGNSKAP },
+  { id: "balanse", tittel: "Balanse", felter: BALANSE_FELTER, skjema: REGNSKAP },
   {
     id: "skattemelding",
     tittel: "Skattemelding",
+    skjema: ["skattemelding"],
     felter: [
       { key: "skattemelding.underskudd_til_fremfoering", label: "Underskudd til fremføring", type: "number" },
       { key: "skattemelding.formuesverdi_aksjer", label: "Formuesverdi aksjer", type: "number" },
@@ -177,8 +194,17 @@ export const UTBYTTE_VEDTAKSDATO_FELT: Felt = {
   help: "Datoen generalforsamlingen vedtok utbyttet. Påkrevd i aksjonærregisteroppgaven",
 };
 
-// Alle ikke-valgfrie tallfelt (kostnader, balanse, årstall, aksjekapital osv.). Disse står
-// tomme under redigering, men må være tall i payloaden.
-export const PAAKREVDE_TALLFELT: string[] = SEKSJONER.flatMap((s) =>
-  s.felter.filter((f) => f.type === "number" && !f.valgfri).map((f) => f.key),
-);
+// Feltene i en seksjon som trengs av de valgte skjemaene (tom liste hvis seksjonen ikke trengs).
+export function synligeFelter(s: Seksjon, valgte: Innsendingstype[]): Felt[] {
+  return gjelder(s.skjema, valgte) ? s.felter.filter((f) => gjelder(f.skjema, valgte)) : [];
+}
+
+// Ikke-valgfrie tallfelt (kostnader, balanse, årstall, aksjekapital osv.) for de valgte
+// skjemaene. Disse står tomme under redigering, men må være tall i payloaden.
+export function paakrevdeTallfelt(valgte: Innsendingstype[] = ALLE_INNSENDINGER): string[] {
+  return SEKSJONER.flatMap((s) =>
+    synligeFelter(s, valgte)
+      .filter((f) => f.type === "number" && !f.valgfri)
+      .map((f) => f.key),
+  );
+}

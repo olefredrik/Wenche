@@ -120,6 +120,21 @@ def test_dryrun_aksjonaer_viser_valideringsfeil(klient):
     assert any("kontakt_epost" in f for f in data["feil"])
 
 
+def test_dryrun_aksjonaer_ok_uten_regnskapstall(klient):
+    # Med bare aksjonærregisteret valgt sender UI-et ingen resultat-, balanse- eller
+    # skattemeldingsseksjon, og daglig leder/styreleder kan stå tomme. RF-1086 trenger dem ikke.
+    cfg = _gyldig_config()
+    for seksjon in ("resultatregnskap", "balanse", "skattemelding"):
+        del cfg[seksjon]
+    cfg["selskap"]["daglig_leder"] = ""
+    cfg["selskap"]["styreleder"] = ""
+    r = klient.post("/api/innsending/aksjonaer?dry_run=true", json=cfg)
+    assert r.status_code == 200, r.text
+    data = r.json()
+    assert data["ok"] is True, data
+    assert data["feil"] == []
+
+
 def test_dryrun_skattemelding_ok(klient):
     r = klient.post("/api/innsending/skattemelding?dry_run=true", json=_gyldig_config())
     assert r.status_code == 200, r.text

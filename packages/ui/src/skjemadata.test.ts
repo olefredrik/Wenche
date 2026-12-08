@@ -9,6 +9,7 @@ import {
   normaliserForLagring,
   oppsummer,
   sett,
+  standardValg,
   sumBalanse,
 } from "./skjemadata";
 
@@ -43,6 +44,32 @@ describe("normaliserForLagring", () => {
     expect(hent(n, "balanse.egenkapital_og_gjeld.kortsiktig_gjeld.avsatt_utbytte")).toBe(0);
     expect(n).toEqual(sett(EKSEMPEL, "balanse.egenkapital_og_gjeld.kortsiktig_gjeld.avsatt_utbytte", 0));
   });
+
+  it("med bare aksjonærregisteret: tomme regnskapsseksjoner tas ut i stedet for å bli nuller", () => {
+    const n = normaliserForLagring(grunnConfig(), ["aksjonaer"]);
+    expect(n.resultatregnskap).toBeUndefined();
+    expect(n.balanse).toBeUndefined();
+    expect(n.skattemelding).toBeUndefined();
+    // Det RF-1086 trenger normaliseres som før.
+    expect(hent(n, "selskap.aksjekapital")).toBe(0);
+    expect(hent(n, "regnskapsaar")).toBe(0);
+    expect(n.aksjonaerer[0].antall_aksjer).toBe(0);
+  });
+
+  it("med bare aksjonærregisteret: utfylte regnskapstall beholdes urørt", () => {
+    const delvis = sett(grunnConfig(), "balanse.eiendeler.omloepmidler.bankinnskudd", 500);
+    const n = normaliserForLagring(delvis, ["aksjonaer"]);
+    expect(hent(n, "balanse.eiendeler.omloepmidler.bankinnskudd")).toBe(500);
+    // Skjulte felt nullfylles ikke.
+    expect(hent(n, "balanse.eiendeler.omloepmidler.kortsiktige_fordringer")).toBe("");
+    expect(n.resultatregnskap).toBeUndefined();
+  });
+
+  it("med bare årsregnskapet: skattemeldingsseksjonen tas ut, regnskapet nullfylles", () => {
+    const n = normaliserForLagring(grunnConfig(), ["aarsregnskap"]);
+    expect(n.skattemelding).toBeUndefined();
+    expect(hent(n, "balanse.eiendeler.omloepmidler.bankinnskudd")).toBe(0);
+  });
 });
 
 describe("oppsummer, sumBalanse og harMinimumsdata", () => {
@@ -66,6 +93,21 @@ describe("oppsummer, sumBalanse og harMinimumsdata", () => {
     expect(harMinimumsdata(grunnConfig())).toBe(false);
     expect(harMinimumsdata({ selskap: { navn: "A", org_nummer: "1", styreleder: "S" } })).toBe(true);
     expect(harMinimumsdata({ selskap: { navn: "A", org_nummer: "1", daglig_leder: " " } })).toBe(false);
+  });
+
+  it("krever ingen representant når bare aksjonærregisteret skal sendes, men minst ett skjema", () => {
+    const uten = { selskap: { navn: "A", org_nummer: "1" } };
+    expect(harMinimumsdata(uten, ["aksjonaer"])).toBe(true);
+    expect(harMinimumsdata(uten, ["aksjonaer", "skattemelding"])).toBe(false);
+    expect(harMinimumsdata({ selskap: { navn: "A", org_nummer: "1", styreleder: "S" } }, [])).toBe(false);
+  });
+});
+
+describe("standardValg", () => {
+  it("velger alle tre, unntatt for en config uten regnskapstall", () => {
+    expect(standardValg(null)).toEqual(["aksjonaer", "skattemelding", "aarsregnskap"]);
+    expect(standardValg(EKSEMPEL)).toEqual(["aksjonaer", "skattemelding", "aarsregnskap"]);
+    expect(standardValg({ selskap: { navn: "A" }, aksjonaerer: [] })).toEqual(["aksjonaer"]);
   });
 });
 

@@ -35,7 +35,7 @@ Wenche åpner `http://localhost:8080` i nettleseren. Øverst ser du fanene **Hje
 
 ## Steg 2: Fyll ut tallene
 
-Gå til fanen **Tall**. Her fyller du ut alt på én side: selskapsopplysninger, resultatregnskap, balanse, skattemelding-innstillinger, fjorårets sammenligningstall, aksjonærer og noter.
+Gå til fanen **Tall**. Øverst velger du hva du skal sende inn: aksjonærregisteroppgave, skattemelding og årsregnskap. Alle tre er valgt fra start. Skjemaet viser bare feltene de valgte skjemaene trenger, så skal du for eksempel bare sende aksjonærregisteroppgaven, slipper du resultatregnskap, balanse og noter. Denne gjennomgangen sender alle tre, og da fyller du ut alt på én side: selskapsopplysninger, resultatregnskap, balanse, skattemelding-innstillinger, fjorårets sammenligningstall, aksjonærer og noter.
 
 **Selskap:**
 

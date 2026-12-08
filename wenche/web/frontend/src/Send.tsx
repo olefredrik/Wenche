@@ -6,6 +6,7 @@ import {
   oppsummer,
   type Config,
   type InnsendingFn,
+  type Innsendingstype,
 } from "@wenche/ui";
 import { api } from "./api";
 
@@ -16,7 +17,15 @@ const SAMTYKKE = (
   </span>
 );
 
-export default function Send({ config, env }: { config: Config | null; env: string }) {
+export default function Send({
+  config,
+  env,
+  valgte,
+}: {
+  config: Config | null;
+  env: string;
+  valgte: Innsendingstype[];
+}) {
   if (!config) {
     return <IngenDataPanel>Fyll inn og lagre tallene under «Tall» før du sender inn.</IngenDataPanel>;
   }
@@ -32,7 +41,14 @@ export default function Send({ config, env }: { config: Config | null; env: stri
         myndighetene. Du bekrefter selv før innsending.
       </StegTittel>
       <SeksjonsNav lenker={[["#send", "Send"]]} top="top-0" />
-      <SendSeksjon config={config} innsending={innsending} env={env} org={o.org} samtykke={SAMTYKKE} />
+      <SendSeksjon
+        config={config}
+        innsending={innsending}
+        env={env}
+        org={o.org}
+        samtykke={SAMTYKKE}
+        valgte={valgte}
+      />
     </div>
   );
 }

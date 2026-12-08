@@ -4,6 +4,23 @@ Alle vesentlige endringer i Wenche dokumenteres her. Formatet bygger på
 [Keep a Changelog](https://keepachangelog.com/no/), og prosjektet følger
 [semantisk versjonering](https://semver.org/lang/no/).
 
+## [1.17.0] - 2026-12-08
+
+### Lagt til
+
+- **Velg hva du skal sende inn før du fyller inn tall.** Øverst i Tall-steget velger du ett
+  eller flere av aksjonærregisteroppgave, skattemelding og årsregnskap. Skjemaet viser bare
+  feltene de valgte skjemaene trenger, og Dokumenter og Send tilbyr bare de valgte. Skal du
+  bare sende aksjonærregisteroppgaven, slipper du resultatregnskap, balanse, skattemelding,
+  fjorårets tall og noter, og daglig leder eller styreleder er ikke påkrevd. Alle tre er valgt
+  fra start, som før. Self-hosted forhåndsvelger bare aksjonærregisteret når `config.yaml`
+  ikke har regnskapstall.
+
+### Endret
+
+- Tomme, skjulte regnskapsseksjoner lagres ikke lenger som nuller. Seksjoner du har fylt inn,
+  beholdes selv om du fjerner krysset for skjemaet som bruker dem.
+
 ## [1.16.2] - 2026-11-11
 
 ### Endret

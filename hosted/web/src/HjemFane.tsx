@@ -46,7 +46,8 @@ export function HjemFane({ me, onChange }: { me: Me; onChange: () => void }) {
   return (
     <div className="space-y-6">
       <StegTittel tittel="Hjem">
-        Fyll inn tallene under «Tall», se over dokumentene, og send inn under «Send».
+        Velg hva du skal sende inn og fyll inn tallene under «Tall», se over dokumentene, og
+        send inn under «Send».
       </StegTittel>
       <Kort accent>
         <p className={monoLabel}>Tilkobling</p>

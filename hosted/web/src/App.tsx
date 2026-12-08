@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import {
+  ALLE_INNSENDINGER,
   AppHeader,
   Banner,
   Dokumenter,
@@ -8,6 +9,7 @@ import {
   harMinimumsdata,
   useUlagretVakt,
   type Config,
+  type Innsendingstype,
 } from "@wenche/ui";
 import { api } from "./api";
 import { IDP_FEIL, KontaktLenke } from "./felles";
@@ -34,6 +36,9 @@ export default function App() {
   const [me, setMe] = useState<Me | null>(null);
   const [fane, setFane] = useState<FaneId>("hjem");
   const [config, setConfig] = useState<Config | null>(null);
+  // Skjemaene brukeren skal sende inn. Styrer hvilke felt Tall ber om og hva Dokumenter og
+  // Send tilbyr. Lever bare i økten, som config.
+  const [valgte, setValgte] = useState<Innsendingstype[]>(ALLE_INNSENDINGER);
   const [ulagret, setUlagret] = useState(false);
   // Feil ved innløsning av en invite-/handoff-lenke, utlogging eller kontakt med tjenesten.
   // Vises som banner så en avvist lenke ikke svelges stille (se useEffect under).
@@ -185,11 +190,14 @@ export default function App() {
                 org={me.kunde_org}
                 onLagret={setConfig}
                 onUlagret={setUlagret}
+                valgte={valgte}
+                onValgte={setValgte}
               />
             )}
             {fane === "dokumenter" && (
               <Dokumenter
                 config={config}
+                valgte={valgte}
                 dokument={(type, cfg) =>
                   api.dokument(type, cfg).then((r) => {
                     sporHendelse("dokument-last-ned", { type });
@@ -198,13 +206,13 @@ export default function App() {
                 }
               />
             )}
-            {fane === "send" && <SendFane config={config} me={me} />}
+            {fane === "send" && <SendFane config={config} me={me} valgte={valgte} />}
             <GaaVidere
               faner={FANER}
               aktiv={fane}
               onNaviger={forsoekNaviger}
-              disabled={fane === "tall" && !harMinimumsdata(config)}
-              disabledHint="Trykk «Lagre data» for å gå videre. (Krever selskapsnavn og minst daglig leder eller styreleder.)"
+              disabled={fane === "tall" && !harMinimumsdata(config, valgte)}
+              disabledHint="Trykk «Lagre data» for å gå videre. (Krever minst ett valgt skjema og selskapsnavn, og for årsregnskap og skattemelding også daglig leder eller styreleder.)"
             />
           </>
         )}

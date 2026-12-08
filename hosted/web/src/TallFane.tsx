@@ -7,6 +7,7 @@ import {
   StegTittel,
   noterFraConfig,
   type Config,
+  type Innsendingstype,
   type NoterData,
 } from "@wenche/ui";
 import { api } from "./api";
@@ -17,12 +18,16 @@ export function TallFane({
   org,
   onLagret,
   onUlagret,
+  valgte,
+  onValgte,
 }: {
   config: Config | null;
   env?: string;
   org?: string | null;
   onLagret: (c: Config) => void;
   onUlagret: (ulagret: boolean) => void;
+  valgte: Innsendingstype[];
+  onValgte: (v: Innsendingstype[]) => void;
 }) {
   const [noter, setNoter] = useState<NoterData>(() => noterFraConfig(config));
   const [lagret, setLagret] = useState(false);
@@ -35,8 +40,8 @@ export function TallFane({
   return (
     <div className="space-y-6">
       <StegTittel tittel="Tall">
-        Fyll inn selskapsopplysninger, regnskap, balanse, skattemelding og aksjonærer. Trykk
-        «Lagre data», så kan du se over dokumentene og sende inn.
+        Velg hva du skal sende inn, og fyll inn opplysningene de valgte skjemaene trenger.
+        Trykk «Lagre data», så kan du se over dokumentene og sende inn.
       </StegTittel>
       <Kort>
         <DataSkjema
@@ -51,6 +56,8 @@ export function TallFane({
           saftMerknad="SAF-T-filen behandles i minnet i EØS og lagres ikke."
           ekstraSeksjon={<NoterSeksjon noter={noter} setNoter={setNoter} />}
           onUlagret={onUlagret}
+          valgte={valgte}
+          onValgte={onValgte}
         />
       </Kort>
       {lagret && (
