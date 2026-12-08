@@ -4,6 +4,21 @@ Alle vesentlige endringer i Wenche dokumenteres her. Formatet bygger på
 [Keep a Changelog](https://keepachangelog.com/no/), og prosjektet følger
 [semantisk versjonering](https://semver.org/lang/no/).
 
+## [1.17.1] - 2026-12-08
+
+### Rettet
+
+- **Årsregnskap i testmodus ble avvist av Altinn når selskapsnavnet ikke var test-orgens.**
+  `wenche dev` bytter ut org.nr. i config med test-orgen (`SKD_TEST_ORG_NUMMER`), men beholdt
+  selskapsnavnet. Altinns skjema for årsregnskap sjekker navnet mot Enhetsregisteret og avviste
+  innsendingen med HTTP 409 ved fullføring, typisk med eksempeldata. Den nye variabelen
+  `SKD_TEST_ORG_NAVN` (også under «Oppsett» i testmodus) byttes inn sammen med org.nr. Mangler
+  den, advarer kontrollen av årsregnskapet om at navnet må stemme. Produksjon er uendret.
+- Oppsummeringen under «Send» i testmodus viser nå selskapet innsendingen faktisk går for:
+  test-orgens navn og org.nr., merket «test-org».
+- Ved bytte mellom stegene havner du alltid øverst på det nye steget. Rullingen ble før
+  avbrutt når innholdet ble byttet ut, så man kunne bli stående langt nede på siden.
+
 ## [1.17.0] - 2026-12-08
 
 ### Lagt til

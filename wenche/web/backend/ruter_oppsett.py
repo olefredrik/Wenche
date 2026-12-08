@@ -66,6 +66,8 @@ def status() -> dict:
             "client_id": client_id,
             "kid": kid,
             "orgnr": orgnr,
+            # Bare i test: testorgens navn i Enhetsregisteret, se miljo.med_test_org.
+            "orgnavn": miljo.test_orgnavn() if miljo.er_test() else "",
             "mangler": mangler,
             "komplett": not mangler,
         },
@@ -86,6 +88,7 @@ class Credentials(BaseModel):
     client_id: str = ""
     kid: str = ""
     orgnr: str = ""
+    orgnavn: str = ""  # bare i test (SKD_TEST_ORG_NAVN); ignoreres i prod
 
 
 @router.put("/credentials")
@@ -108,6 +111,14 @@ def lagre_credentials(body: Credentials) -> dict:
         os.environ[orgnr_var] = body.orgnr
     else:
         os.environ.pop(orgnr_var, None)
+
+    if miljo.er_test():
+        navn = body.orgnavn.strip()
+        set_key(env_fil, miljo.TEST_ORGNAVN_VAR, navn)
+        if navn:
+            os.environ[miljo.TEST_ORGNAVN_VAR] = navn
+        else:
+            os.environ.pop(miljo.TEST_ORGNAVN_VAR, None)
 
     return {"ok": True}
 

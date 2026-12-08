@@ -1,7 +1,25 @@
 // Delt stegvis navigasjon (hostet + self-hosted): nummererte faner med tydelig aktiv-tilstand,
 // og en «Gå videre»-knapp som leder til neste steg. Rent presentasjonelt; hver app eier sin
 // header og fane-liste.
+import { useLayoutEffect } from "react";
 import { btnPrimar } from "./styles";
+
+// Rull til toppen hver gang steget byttes, så brukeren alltid starter øverst. Kjøres ETTER at
+// det nye steget er tegnet (ikke i klikk-handleren), og umiddelbart: med `scroll-behavior:
+// smooth` i theme.css ble animasjonen ellers avbrutt når innholdet ble byttet ut underveis.
+// Den myke rullingen slås av et øyeblikk i stedet for å bruke `behavior: "instant"`, som eldre
+// nettlesere (Safari) ikke kjenner og da behandler som smooth.
+export function useTilToppVedStegbytte(steg: string): void {
+  useLayoutEffect(() => {
+    const html = document.documentElement;
+    const foer = html.style.scrollBehavior;
+    html.style.scrollBehavior = "auto";
+    // Tving fram stilendringen før rullingen; ellers bruker Chrome fortsatt smooth.
+    void getComputedStyle(html).scrollBehavior;
+    window.scrollTo(0, 0);
+    html.style.scrollBehavior = foer;
+  }, [steg]);
+}
 
 export interface Fane {
   id: string;

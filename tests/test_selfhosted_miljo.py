@@ -23,6 +23,7 @@ def isolert_miljo(tmp_path, monkeypatch):
     monkeypatch.setattr(miljo, "_PRIVAT_NOKKEL_FIL", wenche_dir / "maskinporten_privat.pem")
     monkeypatch.setattr(miljo, "_AKTIV_ENV", miljo._AKTIV_ENV)
     monkeypatch.setenv("WENCHE_ENV", os.getenv("WENCHE_ENV", "prod"))
+    monkeypatch.delenv("SKD_TEST_ORG_NAVN", raising=False)
     return wenche_dir
 
 
@@ -83,6 +84,75 @@ def test_med_test_org_bytter_orgnr_i_test(isolert_miljo, monkeypatch):
     assert resultat["selskap"]["org_nummer"] == "310137715"
     assert resultat["selskap"]["navn"] == "Ekte AS"
     assert cfg["selskap"]["org_nummer"] == "922020523"  # original muteres ikke
+
+
+def test_med_test_org_bytter_ogsaa_navn_naar_det_er_satt(isolert_miljo, monkeypatch):
+    # Altinns årsregnskapsskjema avviser innsendingen når navnet ikke er orgens navn i
+    # Enhetsregisteret, så navnet må følge med org.nr.-byttet.
+    miljo.sett_env("test")
+    monkeypatch.setenv("SKD_TEST_ORG_NUMMER", "310137715")
+    monkeypatch.setenv("SKD_TEST_ORG_NAVN", " DEILIG ORIENTAL TIGER AS ")
+    cfg = {"selskap": {"org_nummer": "922020523", "navn": "Eksempel AS", "styreleder": "S"}}
+    resultat = miljo.med_test_org(cfg)
+    assert resultat["selskap"] == {
+        "org_nummer": "310137715",
+        "navn": "DEILIG ORIENTAL TIGER AS",
+        "styreleder": "S",
+    }
+    assert cfg["selskap"]["navn"] == "Eksempel AS"
+
+
+def test_med_test_org_ignorerer_navn_i_prod(isolert_miljo, monkeypatch):
+    miljo.sett_env("prod")
+    monkeypatch.setenv("SKD_TEST_ORG_NUMMER", "310137715")
+    monkeypatch.setenv("SKD_TEST_ORG_NAVN", "TESTORG AS")
+    cfg = {"selskap": {"org_nummer": "922020523", "navn": "Ekte AS"}}
+    assert miljo.med_test_org(cfg) is cfg
+
+
+# ---------------------------------------------------------------------------
+# test_org_advarsler: si fra når testmodus bytter org.nr. uten å kjenne navnet
+# ---------------------------------------------------------------------------
+
+
+def test_advarsel_naar_org_byttes_uten_navn(isolert_miljo, monkeypatch):
+    miljo.sett_env("test")
+    monkeypatch.setenv("SKD_TEST_ORG_NUMMER", "310137715")
+    cfg = {"selskap": {"org_nummer": "312463938", "navn": "Eksempel AS"}}
+    advarsler = miljo.test_org_advarsler("aarsregnskap", cfg)
+    assert len(advarsler) == 1
+    # Navnet som sendes kommer først, så brukeren kan kontrollere det.
+    assert advarsler[0].startswith("Sjekk selskapsnavnet:")
+    assert "steg" not in advarsler[0]  # tvetydig mot fanenumrene
+    assert "«Test-orgens navn (Enhetsregisteret)»" in advarsler[0]  # feltets etikett
+    assert "310137715" in advarsler[0] and "«Eksempel AS»" in advarsler[0]
+    assert "SKD_TEST_ORG_NAVN" in advarsler[0]
+
+
+@pytest.mark.parametrize(
+    ("env", "skjema", "orgnr", "navn"),
+    [
+        ("test", "aarsregnskap", "310137715", ""),  # testorgen står alt i config
+        ("test", "aarsregnskap", "312463938", "TESTORG AS"),  # navnet er kjent
+        ("test", "aksjonaer", "312463938", ""),  # bare årsregnskapet sjekker navnet
+        ("test", "skattemelding", "312463938", ""),
+        ("prod", "aarsregnskap", "312463938", ""),
+    ],
+)
+def test_ingen_advarsel(isolert_miljo, monkeypatch, env, skjema, orgnr, navn):
+    miljo.sett_env(env)
+    monkeypatch.setenv("SKD_TEST_ORG_NUMMER", "310137715")
+    if navn:
+        monkeypatch.setenv("SKD_TEST_ORG_NAVN", navn)
+    cfg = {"selskap": {"org_nummer": orgnr, "navn": "Eksempel AS"}}
+    assert miljo.test_org_advarsler(skjema, cfg) == []
+
+
+def test_ingen_advarsel_uten_testorg(isolert_miljo, monkeypatch):
+    miljo.sett_env("test")
+    monkeypatch.delenv("SKD_TEST_ORG_NUMMER", raising=False)
+    cfg = {"selskap": {"org_nummer": "312463938", "navn": "Eksempel AS"}}
+    assert miljo.test_org_advarsler("aarsregnskap", cfg) == []
 
 
 def test_med_test_org_noop_i_prod(isolert_miljo, monkeypatch):

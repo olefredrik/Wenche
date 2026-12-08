@@ -34,7 +34,14 @@ export interface LagreConfigSvar {
 
 export interface OppsettStatus {
   env: string;
-  credentials: { client_id: string; kid: string; orgnr: string; mangler: string[]; komplett: boolean };
+  credentials: {
+    client_id: string;
+    kid: string;
+    orgnr: string;
+    orgnavn: string;
+    mangler: string[];
+    komplett: boolean;
+  };
   nokkel: { ok: boolean; sti: string };
   systembruker: { har_forespoersel: boolean; confirm_url: string | null };
 }

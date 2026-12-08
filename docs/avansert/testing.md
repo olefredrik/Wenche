@@ -40,6 +40,7 @@ Test-credentials lagres i samme `~/.wenche/.env`-fil som prod-credentials, men m
 MASKINPORTEN_CLIENT_ID_TEST=test-klient-uuid-her
 MASKINPORTEN_KID_TEST=test-nokkel-uuid-her
 SKD_TEST_ORG_NUMMER=syntetisk-tenor-orgnr-her
+SKD_TEST_ORG_NAVN=TESTORGENS NAVN AS
 MASKINPORTEN_PRIVAT_NOKKEL=maskinporten_privat.pem
 ```
 
@@ -50,6 +51,7 @@ Prod-credentials (uten suffix eller med `_PROD`-suffix) påvirkes ikke og forbli
 | `MASKINPORTEN_CLIENT_ID_TEST` | Klient-ID fra Digdirs test-portal |
 | `MASKINPORTEN_KID_TEST` | UUID for offentlig nøkkel registrert på test-klienten |
 | `SKD_TEST_ORG_NUMMER` | Syntetisk Tenor-orgnr som brukes som systembruker_org og party |
+| `SKD_TEST_ORG_NAVN` | Valgfritt, men anbefalt. Navnet test-orgen har i Enhetsregisteret (står i Tenor). I testmodus bytter Wenche ut org.nr. i config med `SKD_TEST_ORG_NUMMER`, og med denne også selskapsnavnet. Altinns skjema for årsregnskap avviser innsendingen (HTTP 409 ved fullføring) når navnet ikke stemmer med Enhetsregisteret. Kan også settes under **Oppsett** |
 | `SKD_TEST_PARTSNUMMER` | Valgfritt. Partsnummer fra Tenor for skattemelding-test. Hopper over kallet til SKDs forhåndsutfylt-API og bruker partsnummeret direkte |
 
 ---

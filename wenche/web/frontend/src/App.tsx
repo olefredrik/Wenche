@@ -8,6 +8,7 @@ import {
   StegNav,
   harMinimumsdata,
   standardValg,
+  useTilToppVedStegbytte,
   useUlagretVakt,
   type Config,
   type Innsendingstype,
@@ -62,11 +63,9 @@ export default function App() {
       .catch(() => {});
   }, []);
 
-  // Bytt fane og rull til toppen, så brukeren alltid starter øverst i det nye steget.
-  const naviger = (id: string) => {
-    setFane(id as FaneId);
-    window.scrollTo({ top: 0 });
-  };
+  // Bytt fane; hooken ruller til toppen når det nye steget er tegnet.
+  useTilToppVedStegbytte(fane);
+  const naviger = (id: string) => setFane(id as FaneId);
   // Fanebytte avmonterer skjemaet, så ulagrede endringer må bekreftes først.
   const { forsoekNaviger, dialog: ulagretDialog } = useUlagretVakt(ulagret, naviger);
 
