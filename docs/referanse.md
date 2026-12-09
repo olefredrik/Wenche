@@ -27,6 +27,7 @@ Tabellene er generert fra Wenches datamodell, samme kilde som [JSON Schema-et](#
 | `kontakt_epost` | tekst | for RF-1086 | E-postadressen Skatteetaten sender tilbakemeldingen på aksjonærregisteroppgaven til, altså om den er godkjent eller avvist. Bruk en adresse du leser |
 | `stiftelsesdato` | dato | nei | Eksakt stiftelsesdato (ÅÅÅÅ-MM-DD). Hentes fra Enhetsregisteret. Brukes som stiftelsesdato i aksjonærregisteroppgaven, og som start på et kort første regnskapsår. Uten den brukes 1. januar i stiftelsesåret |
 | `tinginnskudd_ved_stiftelse` | heltall | nei | Den delen av stiftelsesinnskuddet som ble gjort som tinginnskudd, i NOK. Brukes bare i selskapets første regnskapsår, der egenkapitalavstemmingen skiller kontantinnskudd og tinginnskudd på hver sin kode. Tom eller 0 = hele innskuddet var kontant |
+| `innbetalt_overkurs` | desimaltall | nei | Innbetalt overkurs i NOK per 31.12, altså det aksjonærene faktisk har betalt inn utover pålydende (kontant eller som tingsinnskudd). Brukes i aksjonærregisteroppgaven, og antas uendret fra i fjor. Tom eller 0 = ingen overkurs |
 <!-- /skjema -->
 
 ### `regnskapsaar`
@@ -239,7 +240,7 @@ Liste over alle aksjonærer per 31.12 i regnskapsåret.
 | `antall_aksjer` | heltall | ja | Antall aksjer eid per 31.12 |
 | `aksjeklasse` | tekst | ja | Aksjeklasse, f.eks. `ordinære` |
 | `utbytte_utbetalt` | heltall | nei | Utbytte utbetalt til denne aksjonæren i løpet av året (NOK). Standard: `0` |
-| `innbetalt_kapital_per_aksje` | heltall | nei | Innbetalt kapital per aksje i NOK. Beregnes som aksjekapital / antall aksjer. Standard: `0` |
+| `innbetalt_kapital_per_aksje` | desimaltall | nei | Innbetalt kapital per aksje i NOK. Beregnes som (aksjekapital + innbetalt overkurs) / antall aksjer. Standard: `0` |
 <!-- /skjema -->
 
 #### Utbytte i aksjonærregisteroppgaven

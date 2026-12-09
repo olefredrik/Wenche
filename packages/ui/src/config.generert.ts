@@ -22,6 +22,8 @@ export interface Selskap {
   stiftelsesdato?: string | null;
   /** Den delen av stiftelsesinnskuddet som ble gjort som tinginnskudd, i NOK. Brukes bare i selskapets første regnskapsår, der egenkapitalavstemmingen skiller kontantinnskudd og tinginnskudd på hver sin kode. Tom eller 0 = hele innskuddet var kontant */
   tinginnskudd_ved_stiftelse?: number;
+  /** Innbetalt overkurs i NOK per 31.12, altså det aksjonærene faktisk har betalt inn utover pålydende (kontant eller som tingsinnskudd). Brukes i aksjonærregisteroppgaven, og antas uendret fra i fjor. Tom eller 0 = ingen overkurs */
+  innbetalt_overkurs?: number;
 }
 
 export interface Driftsinntekter {
@@ -171,7 +173,7 @@ export interface Aksjonaer {
   aksjeklasse: string;
   /** Utbytte utbetalt til denne aksjonæren i løpet av året (NOK). Standard: `0` */
   utbytte_utbetalt?: number;
-  /** Innbetalt kapital per aksje i NOK. Beregnes som aksjekapital / antall aksjer. Standard: `0` */
+  /** Innbetalt kapital per aksje i NOK. Beregnes som (aksjekapital + innbetalt overkurs) / antall aksjer. Standard: `0` */
   innbetalt_kapital_per_aksje?: number;
 }
 

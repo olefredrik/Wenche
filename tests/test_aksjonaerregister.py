@@ -733,3 +733,107 @@ def test_vedtaksdato_uten_utbytte_ignoreres(eksempel_oppgave):
     assert valider(oppgave) == []
     hoved = _parse(generer_hovedskjema_xml(oppgave))
     assert len(hoved.find(".//UtdeltSkatterettsligUtbytteILopetAvInntektsaret-grp-3451")) == 0
+
+
+# ---------------------------------------------------------------------------
+# Innbetalt overkurs (post for overkurs i aksjeklassen)
+# ---------------------------------------------------------------------------
+
+
+def _selskap_med_overkurs(eksempel_selskap, overkurs: float) -> Selskap:
+    from dataclasses import replace
+
+    return replace(eksempel_selskap, innbetalt_overkurs=overkurs)
+
+
+def _overkurs(root: ET.Element) -> tuple[str | None, str | None]:
+    fjor = root.find(".//AksjeOverkursISINAksjetypeFjoraret-datadef-17662")
+    aaret = root.find(".//AksjeOverkursISINAksjetype-datadef-17661")
+    assert fjor is not None and aaret is not None
+    return fjor.text, aaret.text
+
+
+def test_hovedskjema_overkurs_i_stiftelsesaaret(eksempel_selskap, eksempel_aksjonaer):
+    oppgave = Aksjonaerregisteroppgave(
+        selskap=_selskap_med_overkurs(eksempel_selskap, 20000),
+        regnskapsaar=2020,
+        aksjonaerer=[eksempel_aksjonaer],
+    )
+    assert _overkurs(_parse(generer_hovedskjema_xml(oppgave))) == ("0", "20000")
+
+
+def test_hovedskjema_overkurs_etter_stiftelsesaaret(eksempel_selskap, eksempel_aksjonaer):
+    oppgave = Aksjonaerregisteroppgave(
+        selskap=_selskap_med_overkurs(eksempel_selskap, 20000),
+        regnskapsaar=2024,
+        aksjonaerer=[eksempel_aksjonaer],
+    )
+    assert _overkurs(_parse(generer_hovedskjema_xml(oppgave))) == ("20000", "20000")
+
+
+def test_hovedskjema_uten_overkurs_er_null(eksempel_oppgave):
+    assert _overkurs(_parse(generer_hovedskjema_xml(eksempel_oppgave))) == ("0", "0")
+
+
+def test_valider_sum_innbetalt_inkluderer_overkurs(eksempel_selskap):
+    # Aksjekapital 30000 + overkurs 20000 = 50000 = 100 aksjer * 500.
+    aksjonaer = Aksjonaer(
+        navn="Ola Nordmann",
+        fodselsnummer="20916997389",
+        antall_aksjer=100,
+        aksjeklasse="A",
+        utbytte_utbetalt=0,
+        innbetalt_kapital_per_aksje=500,
+    )
+    oppgave = Aksjonaerregisteroppgave(
+        selskap=_selskap_med_overkurs(eksempel_selskap, 20000),
+        regnskapsaar=2020,
+        aksjonaerer=[aksjonaer],
+    )
+    assert not any("Sum innbetalt kapital" in f for f in valider(oppgave))
+
+
+def test_valider_sum_innbetalt_uten_overkurs_avvises(eksempel_selskap, eksempel_aksjonaer):
+    # Aksjonæren betalte bare aksjekapitalen (100 * 300), men selskapet har overkurs.
+    oppgave = Aksjonaerregisteroppgave(
+        selskap=_selskap_med_overkurs(eksempel_selskap, 20000),
+        regnskapsaar=2020,
+        aksjonaerer=[eksempel_aksjonaer],
+    )
+    assert any("Sum innbetalt kapital" in f for f in valider(oppgave))
+
+
+def test_valider_negativ_overkurs(eksempel_selskap, eksempel_aksjonaer):
+    oppgave = Aksjonaerregisteroppgave(
+        selskap=_selskap_med_overkurs(eksempel_selskap, -1),
+        regnskapsaar=2024,
+        aksjonaerer=[eksempel_aksjonaer],
+    )
+    assert any("overkurs" in f for f in valider(oppgave))
+
+
+def test_les_config_innbetalt_overkurs():
+    from wenche.aksjonaerregister import les_config
+
+    assert les_config(dict(_CFG_STIFTET_I_OKTOBER)).selskap.innbetalt_overkurs == 0
+    cfg = dict(_CFG_STIFTET_I_OKTOBER)
+    cfg["selskap"] = {**cfg["selskap"], "innbetalt_overkurs": 20000}
+    assert les_config(cfg).selskap.innbetalt_overkurs == 20000
+
+
+def test_hovedskjema_overkurs_med_oere(eksempel_selskap, eksempel_aksjonaer):
+    # Overkurs kan ha øre: inntil to desimaler, punktum som skilletegn.
+    oppgave = Aksjonaerregisteroppgave(
+        selskap=_selskap_med_overkurs(eksempel_selskap, 123.45),
+        regnskapsaar=2024,
+        aksjonaerer=[eksempel_aksjonaer],
+    )
+    assert _overkurs(_parse(generer_hovedskjema_xml(oppgave))) == ("123.45", "123.45")
+
+
+def test_les_config_overkurs_med_oere():
+    from wenche.aksjonaerregister import les_config
+
+    cfg = dict(_CFG_STIFTET_I_OKTOBER)
+    cfg["selskap"] = {**cfg["selskap"], "innbetalt_overkurs": 123.45}
+    assert les_config(cfg).selskap.innbetalt_overkurs == 123.45

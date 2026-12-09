@@ -4,6 +4,27 @@ Alle vesentlige endringer i Wenche dokumenteres her. Formatet bygger på
 [Keep a Changelog](https://keepachangelog.com/no/), og prosjektet følger
 [semantisk versjonering](https://semver.org/lang/no/).
 
+## [1.18.0] - 2026-12-09
+
+### Lagt til
+
+- **Innbetalt overkurs i aksjonærregisteroppgaven.** Nytt valgfritt felt `selskap.innbetalt_overkurs`
+  (**Innbetalt overkurs** i skjemaet) fyller overkursfeltene for aksjeklassen i RF-1086, med
+  inntil to desimaler. Før ble de alltid sendt som 0. I stiftelsesåret er fjorårets overkurs 0.
+  Senere år er den lik årets, siden Wenche verken støtter emisjoner eller nedbetaling av
+  skattepliktig aksjonærlån. Feltet er ikke overkursfondet i balansen: fondet kan være
+  redusert, for eksempel ved dekning av tap, mens RF-1086 spør etter det aksjonærene faktisk
+  har betalt inn over pålydende.
+- **Kjent begrensning:** i stiftelsesåret sendes ikke overkurs per aksje i stiftelsestransaksjonen
+  (post 9). Et selskap med overkurs i stiftelsesåret kan derfor bli avvist av Skatteetaten. Senere
+  år er ikke berørt.
+
+### Endret
+
+- **Kontrollen av innbetalt kapital i stiftelsesåret regner med overkursen.** Summen av
+  aksjonærenes `innbetalt_kapital_per_aksje` ganger antall aksjer må nå være lik aksjekapital
+  pluss innbetalt overkurs (Skatteetatens MAKH_053). Uten overkurs er kontrollen som før.
+
 ## [1.17.2] - 2026-12-08
 
 ### Rettet

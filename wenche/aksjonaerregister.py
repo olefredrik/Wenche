@@ -103,7 +103,20 @@ def generer_hovedskjema_xml(oppgave: Aksjonaerregisteroppgave, innsending_org: s
     fjoraret_aksjekapital = 0 if er_stiftelsesaar else round(s.aksjekapital)
     fjoraret_aksjer = 0 if er_stiftelsesaar else totalt_aksjer
     fjoraret_paalydende = "0" if er_stiftelsesaar else paalydende
+    # Post 6. Wenche støtter verken emisjoner etter stiftelsen eller nedbetaling av
+    # skattepliktig aksjonærlån (post 22), som begge endrer innbetalt overkurs. Beløpet
+    # antas derfor uendret fra i fjor.
+    # Beløpet kan ha øre (inntil to desimaler), samme format som utbytte.
+    overkurs = _format_beloep(s.innbetalt_overkurs)
+    fjoraret_overkurs = "0" if er_stiftelsesaar else overkurs
     if er_stiftelsesaar:
+        # TODO: Stiftelsestransaksjonen (post 9) mangler «Innbetalt overkurs per aksje»
+        # (orid 23948). Med overkurs i stiftelsesåret vil oppgaven trolig avvises: ifølge
+        # Skatteetatens designdokument for RF-1086 skal endringen i post 6 (overkurs) være lik
+        # overkursen i post 9, og MAKH_053 krever at post 9 stemmer med anskaffelsesverdien i
+        # post 23. Legg til elementet for orid 23948 med
+        # innbetalt_overkurs / totalt_aksjer (inntil 6 desimaler, som pålydende). Hent
+        # elementnavnet fra aksjonaerregisteroppgaveHovedskjema.xsd og test i tt02.
         stiftelse_innhold = f"""
             <AksjerNyutstedteStiftelseMvAntall-datadef-17668 orid="17668">{totalt_aksjer}</AksjerNyutstedteStiftelseMvAntall-datadef-17668>
             <AksjerStiftelseMvAntall-datadef-17669 orid="17669">{totalt_aksjer}</AksjerStiftelseMvAntall-datadef-17669>
@@ -164,8 +177,8 @@ def generer_hovedskjema_xml(oppgave: Aksjonaerregisteroppgave, innsending_org: s
             <AksjekapitalInnbetalt-datadef-5867 orid="5867">{round(s.aksjekapital)}</AksjekapitalInnbetalt-datadef-5867>
         </InnbetaltAksjekapitalIDenneAksjeklassen-grp-3446>
         <InnbetaltOverkursIDenneAksjeklassen-grp-3448 gruppeid="3448">
-            <AksjeOverkursISINAksjetypeFjoraret-datadef-17662 orid="17662">0</AksjeOverkursISINAksjetypeFjoraret-datadef-17662>
-            <AksjeOverkursISINAksjetype-datadef-17661 orid="17661">0</AksjeOverkursISINAksjetype-datadef-17661>
+            <AksjeOverkursISINAksjetypeFjoraret-datadef-17662 orid="17662">{fjoraret_overkurs}</AksjeOverkursISINAksjetypeFjoraret-datadef-17662>
+            <AksjeOverkursISINAksjetype-datadef-17661 orid="17661">{overkurs}</AksjeOverkursISINAksjetype-datadef-17661>
         </InnbetaltOverkursIDenneAksjeklassen-grp-3448>
     </Selskapsopplysninger-grp-2589>
     <Utbytte-grp-3449 gruppeid="3449">
@@ -328,6 +341,9 @@ def valider(oppgave: Aksjonaerregisteroppgave) -> list[str]:
     if total_aksjer <= 0:
         feil.append("Totalt antall aksjer må være større enn 0.")
 
+    if oppgave.selskap.innbetalt_overkurs < 0:
+        feil.append("Innbetalt overkurs kan ikke være negativ.")
+
     if oppgave.selskap.stiftelsesaar > oppgave.regnskapsaar:
         feil.append(
             f"stiftelsesaar ({oppgave.selskap.stiftelsesaar}) kan ikke være etter "
@@ -344,17 +360,19 @@ def valider(oppgave: Aksjonaerregisteroppgave) -> list[str]:
                     f"når selskapet er stiftet i inntektsåret ({oppgave.regnskapsaar})."
                 )
 
-        # Sum av aksjonærenes innbetalte kapital må matche selskapets aksjekapital
-        # ved nyemisjon. SKDs MAKH_053-regel: post 9 (selskap) = post 23 (aksjonærer).
+        # Sum av aksjonærenes innbetalte kapital må matche det selskapet fikk inn ved
+        # nyemisjon, altså aksjekapital pluss overkurs. SKDs MAKH_053-regel: post 9
+        # (selskap) = post 23 (aksjonærer).
         sum_innbetalt = sum(
             a.innbetalt_kapital_per_aksje * a.antall_aksjer for a in oppgave.aksjonaerer
         )
-        if round(sum_innbetalt) != round(oppgave.selskap.aksjekapital):
+        innskutt = oppgave.selskap.aksjekapital + oppgave.selskap.innbetalt_overkurs
+        if round(sum_innbetalt) != round(innskutt):
             feil.append(
                 f"Sum innbetalt kapital fra aksjonærer ({round(sum_innbetalt):,} kr) "
-                f"må matche selskapets aksjekapital ({round(oppgave.selskap.aksjekapital):,} kr) "
-                "ved nyemisjon. Juster antall_aksjer eller innbetalt_kapital_per_aksje per "
-                "aksjonær slik at summen blir lik aksjekapital."
+                f"må matche selskapets aksjekapital pluss innbetalt overkurs "
+                f"({round(innskutt):,} kr) ved nyemisjon. Juster antall_aksjer eller "
+                "innbetalt_kapital_per_aksje per aksjonær slik at summen blir lik."
             )
 
     feil.extend(_valider_utbytte(oppgave))

@@ -218,6 +218,7 @@ def les_selskap(raa: dict) -> Selskap:
         tinginnskudd_ved_stiftelse=tall(
             s.get("tinginnskudd_ved_stiftelse"), "selskap.tinginnskudd_ved_stiftelse"
         ),
+        innbetalt_overkurs=tall(s.get("innbetalt_overkurs"), "selskap.innbetalt_overkurs"),
     )
 
 
