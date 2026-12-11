@@ -15,6 +15,7 @@ export interface Felt {
   label: string;
   type?: FeltType;
   help?: string;
+  aarstall?: boolean; // tallfelt som vises uten tusenskille (regnskapsår, stiftelsesår)
   valgfri?: boolean; // utelates fra config med mindre brukeren fyller den inn
   skjema?: Innsendingstype[]; // vises bare når ett av disse er valgt; uten = alle
 }
@@ -108,7 +109,7 @@ export const SEKSJONER: Seksjon[] = [
       { key: "selskap.daglig_leder", label: "Daglig leder", type: "text", skjema: REGNSKAP },
       { key: "selskap.styreleder", label: "Styreleder", type: "text", skjema: REGNSKAP },
       { key: "selskap.forretningsadresse", label: "Forretningsadresse", type: "text" },
-      { key: "selskap.stiftelsesaar", label: "Stiftelsesår", type: "number" },
+      { key: "selskap.stiftelsesaar", label: "Stiftelsesår", type: "number", aarstall: true },
       {
         key: "selskap.stiftelsesdato",
         label: "Stiftelsesdato",
@@ -134,7 +135,7 @@ export const SEKSJONER: Seksjon[] = [
         help: "Kun i første regnskapsår, hvis selskapet ble stiftet med annet enn penger (typisk aksjer). Tom = alt innskutt kontant",
       },
       { key: "selskap.kontakt_epost", label: "Kontakt-e-post", type: "text", skjema: ["aksjonaer"] },
-      { key: "regnskapsaar", label: "Regnskapsår", type: "number" },
+      { key: "regnskapsaar", label: "Regnskapsår", type: "number", aarstall: true },
       {
         key: "regnskapsstart",
         skjema: REGNSKAP,
