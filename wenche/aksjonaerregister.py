@@ -110,19 +110,21 @@ def generer_hovedskjema_xml(oppgave: Aksjonaerregisteroppgave, innsending_org: s
     overkurs = _format_beloep(s.innbetalt_overkurs)
     fjoraret_overkurs = "0" if er_stiftelsesaar else overkurs
     if er_stiftelsesaar:
-        # TODO: Stiftelsestransaksjonen (post 9) mangler «Innbetalt overkurs per aksje»
-        # (orid 23948). Med overkurs i stiftelsesåret vil oppgaven trolig avvises: ifølge
-        # Skatteetatens designdokument for RF-1086 skal endringen i post 6 (overkurs) være lik
-        # overkursen i post 9, og MAKH_053 krever at post 9 stemmer med anskaffelsesverdien i
-        # post 23. Legg til elementet for orid 23948 med
-        # innbetalt_overkurs / totalt_aksjer (inntil 6 desimaler, som pålydende). Hent
-        # elementnavnet fra aksjonaerregisteroppgaveHovedskjema.xsd og test i tt02.
+        # Post 9 må ha overkurs per aksje (orid 23948) når selskapet har overkurs, ellers
+        # avviser Skatteetaten oppgaven med MAKH_053 og MAKJ_040 (verifisert i tt02). Uten
+        # overkurs utelates elementet, slik at oppgaven er uendret for dem.
+        overkurs_per_aksje = (
+            f"""
+            <AksjerNyutstedteStiftelseMvOverkurs-datadef-23948 orid="23948">{_format_paalydende(s.innbetalt_overkurs / totalt_aksjer)}</AksjerNyutstedteStiftelseMvOverkurs-datadef-23948>"""
+            if s.innbetalt_overkurs > 0 and totalt_aksjer > 0
+            else ""
+        )
         stiftelse_innhold = f"""
             <AksjerNyutstedteStiftelseMvAntall-datadef-17668 orid="17668">{totalt_aksjer}</AksjerNyutstedteStiftelseMvAntall-datadef-17668>
             <AksjerStiftelseMvAntall-datadef-17669 orid="17669">{totalt_aksjer}</AksjerStiftelseMvAntall-datadef-17669>
             <AksjerNyutstedteStiftelseMvType-datadef-17670 orid="17670">N</AksjerNyutstedteStiftelseMvType-datadef-17670>
             <AksjerNyutstedteStiftelseMvTidspunkt-datadef-17671 orid="17671">{stiftelsesdato}</AksjerNyutstedteStiftelseMvTidspunkt-datadef-17671>
-            <AksjerNyutstedteStiftelseMvPalydende-datadef-23947 orid="23947">{paalydende}</AksjerNyutstedteStiftelseMvPalydende-datadef-23947>"""
+            <AksjerNyutstedteStiftelseMvPalydende-datadef-23947 orid="23947">{paalydende}</AksjerNyutstedteStiftelseMvPalydende-datadef-23947>{overkurs_per_aksje}"""
     else:
         stiftelse_innhold = ""
 

@@ -762,6 +762,41 @@ def test_hovedskjema_overkurs_i_stiftelsesaaret(eksempel_selskap, eksempel_aksjo
     assert _overkurs(_parse(generer_hovedskjema_xml(oppgave))) == ("0", "20000")
 
 
+def _overkurs_per_aksje(root: ET.Element) -> str | None:
+    el = root.find(".//AksjerNyutstedteStiftelseMvOverkurs-datadef-23948")
+    return None if el is None else el.text
+
+
+def test_hovedskjema_overkurs_per_aksje_i_stiftelsesaaret(eksempel_selskap, eksempel_aksjonaer):
+    # Post 9 må ha overkurs per aksje, ellers avviser Skatteetaten (MAKH_053, MAKJ_040).
+    oppgave = Aksjonaerregisteroppgave(
+        selskap=_selskap_med_overkurs(eksempel_selskap, 20000),
+        regnskapsaar=2020,
+        aksjonaerer=[eksempel_aksjonaer],
+    )
+    assert _overkurs_per_aksje(_parse(generer_hovedskjema_xml(oppgave))) == "200"
+
+
+def test_hovedskjema_overkurs_per_aksje_utelates_uten_overkurs(
+    eksempel_selskap, eksempel_aksjonaer
+):
+    oppgave = Aksjonaerregisteroppgave(
+        selskap=eksempel_selskap, regnskapsaar=2020, aksjonaerer=[eksempel_aksjonaer]
+    )
+    assert _overkurs_per_aksje(_parse(generer_hovedskjema_xml(oppgave))) is None
+
+
+def test_hovedskjema_overkurs_per_aksje_utelates_etter_stiftelsesaaret(
+    eksempel_selskap, eksempel_aksjonaer
+):
+    oppgave = Aksjonaerregisteroppgave(
+        selskap=_selskap_med_overkurs(eksempel_selskap, 20000),
+        regnskapsaar=2024,
+        aksjonaerer=[eksempel_aksjonaer],
+    )
+    assert _overkurs_per_aksje(_parse(generer_hovedskjema_xml(oppgave))) is None
+
+
 def test_hovedskjema_overkurs_etter_stiftelsesaaret(eksempel_selskap, eksempel_aksjonaer):
     oppgave = Aksjonaerregisteroppgave(
         selskap=_selskap_med_overkurs(eksempel_selskap, 20000),

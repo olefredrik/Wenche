@@ -15,9 +15,7 @@ Alle vesentlige endringer i Wenche dokumenteres her. Formatet bygger på
   skattepliktig aksjonærlån. Feltet er ikke overkursfondet i balansen: fondet kan være
   redusert, for eksempel ved dekning av tap, mens RF-1086 spør etter det aksjonærene faktisk
   har betalt inn over pålydende.
-- **Kjent begrensning:** i stiftelsesåret sendes ikke overkurs per aksje i stiftelsestransaksjonen
-  (post 9). Et selskap med overkurs i stiftelsesåret kan derfor bli avvist av Skatteetaten. Senere
-  år er ikke berørt.
+  I stiftelsesåret sendes også overkurs per aksje i stiftelsestransaksjonen (post 9).
 
 ### Endret
 
