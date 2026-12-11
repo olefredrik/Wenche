@@ -4,6 +4,14 @@ Alle vesentlige endringer i Wenche dokumenteres her. Formatet bygger på
 [Keep a Changelog](https://keepachangelog.com/no/), og prosjektet følger
 [semantisk versjonering](https://semver.org/lang/no/).
 
+## [1.18.2] - 2026-12-11
+
+### Endret
+
+- Feltene for aksjekapital og innbetalt overkurs viser nå hvilken post i aksjonærregisteroppgaven
+  de fyller (post 5 og post 6). Da er det lettere å finne riktig felt når en tilbakemelding fra
+  Altinn viser til en post i skjemaet.
+
 ## [1.18.1] - 2026-12-11
 
 ### Rettet
