@@ -4,7 +4,7 @@ Alle vesentlige endringer i Wenche dokumenteres her. Formatet bygger på
 [Keep a Changelog](https://keepachangelog.com/no/), og prosjektet følger
 [semantisk versjonering](https://semver.org/lang/no/).
 
-## [1.18.0] - 2026-12-09
+## [1.18.0] - 2026-12-11
 
 ### Lagt til
 

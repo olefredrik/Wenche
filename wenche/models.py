@@ -104,7 +104,7 @@ class Selskap:
         float,
         Dok(
             "Innbetalt overkurs i NOK per 31.12, altså det aksjonærene faktisk har betalt inn "
-            "utover pålydende (kontant eller som tingsinnskudd). Brukes i "
+            "utover pålydende (kontant eller som tinginnskudd). Brukes i "
             "aksjonærregisteroppgaven, og antas uendret fra i fjor. Tom eller 0 = ingen overkurs",
             typenavn="desimaltall",
         ),
