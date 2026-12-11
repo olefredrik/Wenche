@@ -117,14 +117,19 @@ export const SEKSJONER: Seksjon[] = [
         valgfri: true,
         help: "Hentes fra Enhetsregisteret. Brukes i aksjonærregisteroppgaven",
       },
-      { key: "selskap.aksjekapital", label: "Aksjekapital (kr)", type: "number" },
+      {
+        key: "selskap.aksjekapital",
+        label: "Aksjekapital (kr)",
+        type: "number",
+        help: "Post 5 (innbetalt aksjekapital) i aksjonærregisteroppgaven",
+      },
       {
         key: "selskap.innbetalt_overkurs",
         skjema: ["aksjonaer"],
         label: "Innbetalt overkurs (kr)",
         type: "number",
         valgfri: true,
-        help: "Det aksjonærene faktisk har betalt inn utover pålydende, per 31.12. Brukes i aksjonærregisteroppgaven. Tom = ingen overkurs",
+        help: "Post 6 i aksjonærregisteroppgaven. Det aksjonærene faktisk har betalt inn utover pålydende, per 31.12. Tom = ingen overkurs",
       },
       {
         key: "selskap.tinginnskudd_ved_stiftelse",

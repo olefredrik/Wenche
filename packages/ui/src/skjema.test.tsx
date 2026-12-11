@@ -91,6 +91,10 @@ describe("DataSkjema", () => {
     // Tallfelt (TallInput) får samme kobling.
     const overkurs = screen.getByLabelText("Innbetalt overkurs (kr)");
     expect(document.getElementById(overkurs.getAttribute("aria-describedby")!)?.textContent).toMatch(/pålydende/);
+    // Postnumrene i aksjonærregisteroppgaven, så feltene kan finnes ut fra Altinn-tilbakemeldingen.
+    const aksjekapital = screen.getByLabelText("Aksjekapital (kr)");
+    expect(document.getElementById(aksjekapital.getAttribute("aria-describedby")!)?.textContent).toMatch(/^Post 5/);
+    expect(document.getElementById(overkurs.getAttribute("aria-describedby")!)?.textContent).toMatch(/^Post 6/);
     // Felt uten hjelpetekst får ingen beskrivelse.
     expect(screen.getByLabelText("Selskapsnavn").getAttribute("aria-describedby")).toBeNull();
   });
