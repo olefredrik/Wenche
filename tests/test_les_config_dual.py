@@ -113,6 +113,7 @@ _CFG_ALLE_FELT["selskap"]["stiftelsesaar"] = 2024
 _CFG_ALLE_FELT["selskap"]["stiftelsesdato"] = "2024-10-24"
 _CFG_ALLE_FELT["selskap"]["tinginnskudd_ved_stiftelse"] = 25000
 _CFG_ALLE_FELT["selskap"]["innbetalt_overkurs"] = 20000
+_CFG_ALLE_FELT["selskap"]["innbetalt_aksjekapital"] = 25000
 _CFG_ALLE_FELT["balanse"]["egenkapital_og_gjeld"]["kortsiktig_gjeld"]["avsatt_utbytte"] = 0
 _CFG_ALLE_FELT["regnskapsstart"] = "2024-10-24"
 _CFG_ALLE_FELT["regnskapsslutt"] = "2024-12-31"
@@ -162,6 +163,7 @@ def _forventet_selskapsfelt(felt: str):
         "stiftelsesdato": date(2024, 10, 24),
         "tinginnskudd_ved_stiftelse": 25000.0,
         "innbetalt_overkurs": 20000.0,
+        "innbetalt_aksjekapital": 25000.0,
     }
     assert felt in forventet, f"nytt felt i Selskap: bestem om {felt} skal leses av alle"
     return forventet[felt]

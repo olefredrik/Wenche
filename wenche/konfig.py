@@ -114,6 +114,11 @@ def tall(verdi: Any, felt: str = "") -> float:
         ) from None
 
 
+def valgfritt_tall(verdi: Any, felt: str = "") -> float | None:
+    """Som `tall`, men tomt er None. For felt der «ikke oppgitt» betyr noe annet enn 0."""
+    return None if er_tom(verdi) else tall(verdi, felt)
+
+
 def _til_heltall(verdi: Any) -> int:
     """int av 2018, '2018' og 2018.0; 2018.5 er en feil."""
     som_tall = float(verdi)
@@ -219,6 +224,9 @@ def les_selskap(raa: dict) -> Selskap:
             s.get("tinginnskudd_ved_stiftelse"), "selskap.tinginnskudd_ved_stiftelse"
         ),
         innbetalt_overkurs=tall(s.get("innbetalt_overkurs"), "selskap.innbetalt_overkurs"),
+        innbetalt_aksjekapital=valgfritt_tall(
+            s.get("innbetalt_aksjekapital"), "selskap.innbetalt_aksjekapital"
+        ),
     )
 
 

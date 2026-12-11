@@ -124,6 +124,7 @@ Wenche sender RF-1086 direkte til Skatteetatens eget REST-API, ikke via Altinn-i
     - Systembrukeren for din organisasjon må inkludere SKD-rettigheten. Denne settes opp automatisk når du oppretter systembruker fra Oppsett-fanen, se [steg 5 i oppsett](oppsett.md#steg-5-registrer-systembruker-i-altinn).
     - `kontakt_epost` må være utfylt under `selskap` i `config.yaml` (eller i Wenche under **Tall**).
     - Ble aksjene tegnet over pålydende, fyll inn `innbetalt_overkurs` under `selskap` (feltet **Innbetalt overkurs** i Wenche). Aksjonærenes `innbetalt_kapital_per_aksje` skal da summere til aksjekapital pluss overkurs.
+    - Er innbetalt aksjekapital lavere enn aksjekapitalen, for eksempel etter en fondsemisjon, fyll inn `innbetalt_aksjekapital` under `selskap` (feltet **Innbetalt aksjekapital** i Wenche). Den går til post 5, mens `aksjekapital` går til post 1 og 2. Tom betyr at hele aksjekapitalen er innbetalt.
     - Er det utbetalt utbytte i året, må vedtaksdatoen for utbyttet være fylt inn (`utbytte_vedtaksdato`, eller feltet under aksjonærene i Wenche). Se [referansen](referanse.md#utbytte-i-aksjonrregisteroppgaven).
 
 Gå til fanen **Send** og klikk **Fortsett til innsending** ved siden av **Aksjonærregister**, og bekreft.

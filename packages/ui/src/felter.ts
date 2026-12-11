@@ -121,7 +121,15 @@ export const SEKSJONER: Seksjon[] = [
         key: "selskap.aksjekapital",
         label: "Aksjekapital (kr)",
         type: "number",
-        help: "Post 5 (innbetalt aksjekapital) i aksjonærregisteroppgaven",
+        help: "Som registrert i Foretaksregisteret. Post 1 og 2 i aksjonærregisteroppgaven, og pålydende (post 3) regnes ut av den",
+      },
+      {
+        key: "selskap.innbetalt_aksjekapital",
+        skjema: ["aksjonaer"],
+        label: "Innbetalt aksjekapital (kr)",
+        type: "number",
+        valgfri: true,
+        help: "Post 5 i aksjonærregisteroppgaven. Fyll inn bare hvis den er lavere enn aksjekapitalen, for eksempel etter en fondsemisjon. Tom = lik aksjekapitalen",
       },
       {
         key: "selskap.innbetalt_overkurs",

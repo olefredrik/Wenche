@@ -4,6 +4,21 @@ Alle vesentlige endringer i Wenche dokumenteres her. Formatet bygger på
 [Keep a Changelog](https://keepachangelog.com/no/), og prosjektet følger
 [semantisk versjonering](https://semver.org/lang/no/).
 
+## [1.19.0] - 2026-12-11
+
+### Lagt til
+
+- **Innbetalt aksjekapital i aksjonærregisteroppgaven.** Nytt valgfritt felt
+  `selskap.innbetalt_aksjekapital` (**Innbetalt aksjekapital** i skjemaet) fyller post 5 i RF-1086.
+  Før sendte Wenche aksjekapitalen i både post 1, 2 og 5, så et selskap der innbetalt aksjekapital
+  er lavere enn aksjekapitalen, for eksempel etter en fondsemisjon, fikk avvik på post 5 uansett
+  hva som ble fylt inn. Tomt felt gir samme oppgave som før.
+
+### Rettet
+
+- Hjelpeteksten på **Aksjekapital** viser nå til post 1 og 2. I 1.18.2 viste den til post 5, noe
+  som kunne få noen til å fylle inn innbetalt aksjekapital der, og da ble post 1 til 3 feil.
+
 ## [1.18.2] - 2026-12-11
 
 ### Endret

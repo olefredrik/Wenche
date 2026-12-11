@@ -63,7 +63,14 @@ class Selskap:
     ]
     forretningsadresse: Annotated[str, Dok("Gateadresse, postnummer og poststed")]
     stiftelsesaar: Annotated[int, Dok("Året selskapet ble stiftet")]
-    aksjekapital: Annotated[float, Dok("Innbetalt aksjekapital i NOK, fra stiftelsesdokumentene")]
+    aksjekapital: Annotated[
+        float,
+        Dok(
+            "Aksjekapitalen i NOK, slik den er registrert i Foretaksregisteret. Brukes som "
+            "aksjekapital (post 1 og 2) i aksjonærregisteroppgaven, og pålydende per aksje "
+            "regnes ut av den"
+        ),
+    ]
     kontakt_epost: Annotated[
         str,
         Dok(
@@ -109,6 +116,19 @@ class Selskap:
             typenavn="desimaltall",
         ),
     ] = 0.0
+    # Innbetalt aksjekapital for aksjeklassen (RF-1086 post 5). Er som regel lik aksjekapitalen,
+    # men kan være lavere, typisk når aksjekapitalen er økt ved fondsemisjon, som ikke er en
+    # innbetaling. None betyr «lik aksjekapitalen», så oppgaven er uendret for dem som ikke
+    # fyller den inn.
+    innbetalt_aksjekapital: Annotated[
+        float | None,
+        Dok(
+            "Innbetalt aksjekapital i NOK per 31.12 (post 5 i aksjonærregisteroppgaven), hvis "
+            "den avviker fra aksjekapitalen, for eksempel etter en fondsemisjon. Antas uendret "
+            "fra i fjor. Tom = lik aksjekapitalen",
+            typenavn="desimaltall",
+        ),
+    ] = None
 
 
 # ---------------------------------------------------------------------------

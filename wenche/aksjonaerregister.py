@@ -79,6 +79,11 @@ def les_config(config_fil: str | dict) -> Aksjonaerregisteroppgave:
     return konfig.les_aksjonaerregisteroppgave(konfig.les_raa(config_fil))
 
 
+def innbetalt_aksjekapital(s: Selskap) -> float:
+    """Innbetalt aksjekapital (RF-1086 post 5): det oppgitte beløpet, ellers aksjekapitalen."""
+    return s.aksjekapital if s.innbetalt_aksjekapital is None else s.innbetalt_aksjekapital
+
+
 def generer_hovedskjema_xml(oppgave: Aksjonaerregisteroppgave, innsending_org: str = "") -> bytes:
     """
     Genererer RF-1086 Hovedskjema XML for SKDs API.
@@ -101,6 +106,11 @@ def generer_hovedskjema_xml(oppgave: Aksjonaerregisteroppgave, innsending_org: s
     # krever at transaksjonsdatoer er innenfor inntektsåret.
     er_stiftelsesaar = s.stiftelsesaar == aar
     fjoraret_aksjekapital = 0 if er_stiftelsesaar else round(s.aksjekapital)
+    # Post 5. Innbetalt aksjekapital er som regel lik aksjekapitalen, men kan være lavere,
+    # typisk etter en fondsemisjon. Tom betyr lik aksjekapitalen. Antas uendret fra i fjor,
+    # som overkursen under. Hele kroner, samme format som Wenche alltid har sendt her.
+    innbetalt_ak = round(innbetalt_aksjekapital(s))
+    fjoraret_innbetalt_ak = 0 if er_stiftelsesaar else innbetalt_ak
     fjoraret_aksjer = 0 if er_stiftelsesaar else totalt_aksjer
     fjoraret_paalydende = "0" if er_stiftelsesaar else paalydende
     # Post 6. Wenche støtter verken emisjoner etter stiftelsen eller nedbetaling av
@@ -175,8 +185,8 @@ def generer_hovedskjema_xml(oppgave: Aksjonaerregisteroppgave, innsending_org: s
             <AksjerMvAntall-datadef-29167 orid="29167">{totalt_aksjer}</AksjerMvAntall-datadef-29167>
         </AntallAksjerIDenneAksjeklassen-grp-3445>
         <InnbetaltAksjekapitalIDenneAksjeklassen-grp-3446 gruppeid="3446">
-            <AksjekapitalInnbetaltFjoraret-datadef-8020 orid="8020">{fjoraret_aksjekapital}</AksjekapitalInnbetaltFjoraret-datadef-8020>
-            <AksjekapitalInnbetalt-datadef-5867 orid="5867">{round(s.aksjekapital)}</AksjekapitalInnbetalt-datadef-5867>
+            <AksjekapitalInnbetaltFjoraret-datadef-8020 orid="8020">{fjoraret_innbetalt_ak}</AksjekapitalInnbetaltFjoraret-datadef-8020>
+            <AksjekapitalInnbetalt-datadef-5867 orid="5867">{innbetalt_ak}</AksjekapitalInnbetalt-datadef-5867>
         </InnbetaltAksjekapitalIDenneAksjeklassen-grp-3446>
         <InnbetaltOverkursIDenneAksjeklassen-grp-3448 gruppeid="3448">
             <AksjeOverkursISINAksjetypeFjoraret-datadef-17662 orid="17662">{fjoraret_overkurs}</AksjeOverkursISINAksjetypeFjoraret-datadef-17662>
@@ -345,6 +355,10 @@ def valider(oppgave: Aksjonaerregisteroppgave) -> list[str]:
 
     if oppgave.selskap.innbetalt_overkurs < 0:
         feil.append("Innbetalt overkurs kan ikke være negativ.")
+
+    innbetalt_ak = oppgave.selskap.innbetalt_aksjekapital
+    if innbetalt_ak is not None and innbetalt_ak < 0:
+        feil.append("Innbetalt aksjekapital kan ikke være negativ.")
 
     if oppgave.selskap.stiftelsesaar > oppgave.regnskapsaar:
         feil.append(
