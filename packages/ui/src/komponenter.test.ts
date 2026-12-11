@@ -26,4 +26,11 @@ describe("tallformatering i skjemaet", () => {
     expect(formaterVerdi("1000")).toBe("1 000");
     expect(formaterVerdi("tekst")).toBe("");
   });
+
+  it("viser årstall uten tusenskille", () => {
+    expect(formaterVerdi(2025, true)).toBe("2025");
+    expect(formaterVerdi("2025", true)).toBe("2025");
+    expect(formaterVerdi("", true)).toBe("");
+    expect(formaterVerdi(2025)).toBe(grupperTusen(2025)); // vanlige tallfelt beholder tusenskillet
+  });
 });

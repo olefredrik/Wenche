@@ -4,6 +4,18 @@ Alle vesentlige endringer i Wenche dokumenteres her. Formatet bygger på
 [Keep a Changelog](https://keepachangelog.com/no/), og prosjektet følger
 [semantisk versjonering](https://semver.org/lang/no/).
 
+## [1.18.1] - 2026-12-11
+
+### Rettet
+
+- **Feltene i skjemaet står på linje igjen.** Hjelpeteksten til et felt sto før i parentes i
+  etiketten, slik at lange etiketter brakk over flere linjer og dyttet feltet ned i forhold til
+  feltet ved siden av. Hjelpeteksten står nå under feltet, og etikettene holder seg på én linje.
+  Skjermlesere leser fortsatt opp hjelpeteksten som en beskrivelse av feltet. Det som sendes
+  inn, er uendret.
+- Regnskapsår og stiftelsesår vises nå uten tusenskille (2025, ikke 2 025). Verdien lagres
+  fortsatt som et tall, akkurat som før.
+
 ## [1.18.0] - 2026-12-11
 
 ### Lagt til

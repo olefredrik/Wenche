@@ -66,6 +66,10 @@ describe("DataSkjema", () => {
     const lagret = onLagre.mock.calls[0][0];
     expect(lagret.selskap.org_nummer).toBe("312463938");
     expect(lagret.regnskapsaar).toBe(2025);
+    // Årstallene vises uten tusenskille, men lagres fortsatt som tall (over).
+    expect((screen.getByLabelText("Regnskapsår") as HTMLInputElement).value).toBe("2025");
+    expect((screen.getByLabelText("Stiftelsesår") as HTMLInputElement).value).toBe("2001");
+    expect(lagret.selskap.stiftelsesaar).toBe(2001);
   });
 
   it("låser org.nr. til invitasjonen, også når eksempeldata fylles inn", () => {
@@ -75,6 +79,20 @@ describe("DataSkjema", () => {
     expect(org.disabled).toBe(true);
     fireEvent.click(screen.getByText("Fyll inn eksempeldata (test)"));
     expect(org.value).toBe("999999999");
+  });
+
+  it("holder hjelpeteksten utenfor etiketten og kobler den til feltet som beskrivelse", () => {
+    render(<DataSkjema onLagre={async () => {}} />);
+    // Eksakt etikett: hjelpeteksten står ikke lenger i den, så etikettene holder seg på én linje.
+    const org = screen.getByLabelText("Organisasjonsnummer") as HTMLInputElement;
+    const hjelpId = org.getAttribute("aria-describedby");
+    expect(hjelpId).toBeTruthy();
+    expect(document.getElementById(hjelpId!)?.textContent).toBe("9 siffer");
+    // Tallfelt (TallInput) får samme kobling.
+    const overkurs = screen.getByLabelText("Innbetalt overkurs (kr)");
+    expect(document.getElementById(overkurs.getAttribute("aria-describedby")!)?.textContent).toMatch(/pålydende/);
+    // Felt uten hjelpetekst får ingen beskrivelse.
+    expect(screen.getByLabelText("Selskapsnavn").getAttribute("aria-describedby")).toBeNull();
   });
 
   it("åpner Bodil-importen som en dialog og lukker den igjen", () => {

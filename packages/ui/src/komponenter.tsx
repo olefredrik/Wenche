@@ -99,10 +99,12 @@ export function tolkTall(s: string): number | "" {
   return Number.isNaN(n) ? "" : n;
 }
 
-export function formaterVerdi(v: unknown): string {
+// `aarstall` viser tallet uten tusenskille (2025, ikke 2 025).
+export function formaterVerdi(v: unknown, aarstall = false): string {
   if (v === "" || v == null) return "";
   const n = typeof v === "number" ? v : Number(String(v).replace(/[\s ]/g, "").replace(",", "."));
-  return Number.isFinite(n) ? grupperTusen(n) : "";
+  if (!Number.isFinite(n)) return "";
+  return aarstall ? String(n) : grupperTusen(n);
 }
 
 // Tallfelt med tusenskille i visningen. Lagrer alltid et rent number (eller "" når tomt) via
@@ -114,24 +116,29 @@ export function TallInput({
   className = input,
   disabled,
   title,
+  describedBy,
+  aarstall = false,
 }: {
   value: number | "";
   onChange: (v: number | "") => void;
   className?: string;
   disabled?: boolean;
   title?: string;
+  describedBy?: string;
+  aarstall?: boolean; // årstall: uten tusenskille, og talltastatur uten desimaler
 }) {
   const [fokus, setFokus] = useState(false);
   const [tekst, setTekst] = useState("");
-  const vis = fokus ? tekst : formaterVerdi(value);
+  const vis = fokus ? tekst : formaterVerdi(value, aarstall);
   return (
     <input
       className={className}
       type="text"
-      inputMode="decimal"
+      inputMode={aarstall ? "numeric" : "decimal"}
       value={vis}
       disabled={disabled}
       title={title}
+      aria-describedby={describedBy}
       onFocus={() => {
         // Desimalkomma også under redigering, ellers bytter 90,5 til 90.5 ved fokus.
         setTekst(value === "" || value == null ? "" : String(value).replace(".", ","));
