@@ -23,11 +23,12 @@ Tabellene er generert fra Wenches datamodell, samme kilde som [JSON Schema-et](#
 | `styreleder` | tekst | delvis | Fullt navn på styreleder (kan være samme som daglig leder). Minst én av `daglig_leder` og `styreleder` må være fylt ut |
 | `forretningsadresse` | tekst | ja | Gateadresse, postnummer og poststed |
 | `stiftelsesaar` | heltall | ja | Året selskapet ble stiftet |
-| `aksjekapital` | heltall | ja | Innbetalt aksjekapital i NOK, fra stiftelsesdokumentene |
+| `aksjekapital` | heltall | ja | Aksjekapitalen i NOK, slik den er registrert i Foretaksregisteret. Brukes som aksjekapital (post 1 og 2) i aksjonærregisteroppgaven, og pålydende per aksje regnes ut av den |
 | `kontakt_epost` | tekst | for RF-1086 | E-postadressen Skatteetaten sender tilbakemeldingen på aksjonærregisteroppgaven til, altså om den er godkjent eller avvist. Bruk en adresse du leser |
 | `stiftelsesdato` | dato | nei | Eksakt stiftelsesdato (ÅÅÅÅ-MM-DD). Hentes fra Enhetsregisteret. Brukes som stiftelsesdato i aksjonærregisteroppgaven, og som start på et kort første regnskapsår. Uten den brukes 1. januar i stiftelsesåret |
 | `tinginnskudd_ved_stiftelse` | heltall | nei | Den delen av stiftelsesinnskuddet som ble gjort som tinginnskudd, i NOK. Brukes bare i selskapets første regnskapsår, der egenkapitalavstemmingen skiller kontantinnskudd og tinginnskudd på hver sin kode. Tom eller 0 = hele innskuddet var kontant |
 | `innbetalt_overkurs` | desimaltall | nei | Innbetalt overkurs i NOK per 31.12, altså det aksjonærene faktisk har betalt inn utover pålydende (kontant eller som tinginnskudd). Brukes i aksjonærregisteroppgaven, og antas uendret fra i fjor. Tom eller 0 = ingen overkurs |
+| `innbetalt_aksjekapital` | desimaltall | nei | Innbetalt aksjekapital i NOK per 31.12 (post 5 i aksjonærregisteroppgaven), hvis den avviker fra aksjekapitalen, for eksempel etter en fondsemisjon. Antas uendret fra i fjor. Tom = lik aksjekapitalen |
 <!-- /skjema -->
 
 ### `regnskapsaar`

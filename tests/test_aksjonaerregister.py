@@ -872,3 +872,94 @@ def test_les_config_overkurs_med_oere():
     cfg = dict(_CFG_STIFTET_I_OKTOBER)
     cfg["selskap"] = {**cfg["selskap"], "innbetalt_overkurs": 123.45}
     assert les_config(cfg).selskap.innbetalt_overkurs == 123.45
+
+
+# ---------------------------------------------------------------------------
+# Innbetalt aksjekapital (post 5)
+# ---------------------------------------------------------------------------
+
+
+def _tekst(root: ET.Element, element: str) -> str | None:
+    el = root.find(f".//{element}")
+    assert el is not None, element
+    return el.text
+
+
+def _post_1_2_3_5(root: ET.Element) -> dict[str, tuple[str | None, str | None]]:
+    par = {
+        "post 1": ("AksjekapitalFjoraret-datadef-7129", "Aksjekapital-datadef-87"),
+        "post 2": (
+            "AksjekapitalISINAksjetypeFjoraret-datadef-17663",
+            "AksjekapitalISINAksjetype-datadef-17664",
+        ),
+        "post 3": ("AksjeMvPalydendeFjoraret-datadef-23944", "AksjeMvPalydende-datadef-23945"),
+        "post 5": (
+            "AksjekapitalInnbetaltFjoraret-datadef-8020",
+            "AksjekapitalInnbetalt-datadef-5867",
+        ),
+    }
+    return {p: (_tekst(root, fjor), _tekst(root, aar)) for p, (fjor, aar) in par.items()}
+
+
+def test_hovedskjema_innbetalt_aksjekapital_lik_aksjekapital_uten_feltet(eksempel_oppgave):
+    # Uten feltet er post 5 lik aksjekapitalen, som før.
+    poster = _post_1_2_3_5(_parse(generer_hovedskjema_xml(eksempel_oppgave)))
+    assert poster["post 5"] == ("30000", "30000")
+    assert poster["post 1"] == ("30000", "30000")
+
+
+def test_hovedskjema_innbetalt_aksjekapital_lavere_enn_aksjekapital(eksempel_selskap):
+    # Typisk etter fondsemisjon: aksjekapitalen (post 1-3) er høyere enn det som er innbetalt
+    # (post 5). Post 1-3 skal fortsatt bygge på aksjekapitalen, bare post 5 endres.
+    from dataclasses import replace
+
+    selskap = replace(eksempel_selskap, aksjekapital=100000, innbetalt_aksjekapital=40000)
+    aksjonaer = Aksjonaer(
+        navn="Ola Nordmann",
+        fodselsnummer="20916997389",
+        antall_aksjer=100000,
+        aksjeklasse="A",
+        utbytte_utbetalt=0,
+        innbetalt_kapital_per_aksje=0.4,
+    )
+    oppgave = Aksjonaerregisteroppgave(selskap=selskap, regnskapsaar=2024, aksjonaerer=[aksjonaer])
+    poster = _post_1_2_3_5(_parse(generer_hovedskjema_xml(oppgave)))
+    assert poster["post 1"] == ("100000", "100000")
+    assert poster["post 2"] == ("100000", "100000")
+    assert poster["post 3"] == ("1", "1")
+    assert poster["post 5"] == ("40000", "40000")
+    assert valider(oppgave) == []
+
+
+def test_hovedskjema_innbetalt_aksjekapital_i_stiftelsesaaret(eksempel_selskap, eksempel_aksjonaer):
+    from dataclasses import replace
+
+    oppgave = Aksjonaerregisteroppgave(
+        selskap=replace(eksempel_selskap, innbetalt_aksjekapital=25000),
+        regnskapsaar=2020,
+        aksjonaerer=[eksempel_aksjonaer],
+    )
+    assert _post_1_2_3_5(_parse(generer_hovedskjema_xml(oppgave)))["post 5"] == ("0", "25000")
+
+
+def test_valider_negativ_innbetalt_aksjekapital(eksempel_selskap, eksempel_aksjonaer):
+    from dataclasses import replace
+
+    oppgave = Aksjonaerregisteroppgave(
+        selskap=replace(eksempel_selskap, innbetalt_aksjekapital=-1),
+        regnskapsaar=2024,
+        aksjonaerer=[eksempel_aksjonaer],
+    )
+    assert any("Innbetalt aksjekapital" in f for f in valider(oppgave))
+
+
+def test_les_config_innbetalt_aksjekapital():
+    from wenche.aksjonaerregister import les_config
+
+    # Tomt eller utelatt er None (lik aksjekapitalen), ikke 0.
+    assert les_config(dict(_CFG_STIFTET_I_OKTOBER)).selskap.innbetalt_aksjekapital is None
+    cfg = dict(_CFG_STIFTET_I_OKTOBER)
+    cfg["selskap"] = {**cfg["selskap"], "innbetalt_aksjekapital": ""}
+    assert les_config(cfg).selskap.innbetalt_aksjekapital is None
+    cfg["selskap"] = {**cfg["selskap"], "innbetalt_aksjekapital": 40000}
+    assert les_config(cfg).selskap.innbetalt_aksjekapital == 40000

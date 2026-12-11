@@ -92,8 +92,11 @@ describe("DataSkjema", () => {
     const overkurs = screen.getByLabelText("Innbetalt overkurs (kr)");
     expect(document.getElementById(overkurs.getAttribute("aria-describedby")!)?.textContent).toMatch(/pålydende/);
     // Postnumrene i aksjonærregisteroppgaven, så feltene kan finnes ut fra Altinn-tilbakemeldingen.
+    // Aksjekapitalen går til post 1 og 2; innbetalt aksjekapital (post 5) har eget felt.
     const aksjekapital = screen.getByLabelText("Aksjekapital (kr)");
-    expect(document.getElementById(aksjekapital.getAttribute("aria-describedby")!)?.textContent).toMatch(/^Post 5/);
+    expect(document.getElementById(aksjekapital.getAttribute("aria-describedby")!)?.textContent).toMatch(/Post 1 og 2/);
+    const innbetaltAk = screen.getByLabelText("Innbetalt aksjekapital (kr)");
+    expect(document.getElementById(innbetaltAk.getAttribute("aria-describedby")!)?.textContent).toMatch(/^Post 5/);
     expect(document.getElementById(overkurs.getAttribute("aria-describedby")!)?.textContent).toMatch(/^Post 6/);
     // Felt uten hjelpetekst får ingen beskrivelse.
     expect(screen.getByLabelText("Selskapsnavn").getAttribute("aria-describedby")).toBeNull();

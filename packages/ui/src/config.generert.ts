@@ -14,7 +14,7 @@ export interface Selskap {
   forretningsadresse: string;
   /** Året selskapet ble stiftet */
   stiftelsesaar: number;
-  /** Innbetalt aksjekapital i NOK, fra stiftelsesdokumentene */
+  /** Aksjekapitalen i NOK, slik den er registrert i Foretaksregisteret. Brukes som aksjekapital (post 1 og 2) i aksjonærregisteroppgaven, og pålydende per aksje regnes ut av den */
   aksjekapital: number;
   /** E-postadressen Skatteetaten sender tilbakemeldingen på aksjonærregisteroppgaven til, altså om den er godkjent eller avvist. Bruk en adresse du leser */
   kontakt_epost?: string;
@@ -24,6 +24,8 @@ export interface Selskap {
   tinginnskudd_ved_stiftelse?: number;
   /** Innbetalt overkurs i NOK per 31.12, altså det aksjonærene faktisk har betalt inn utover pålydende (kontant eller som tinginnskudd). Brukes i aksjonærregisteroppgaven, og antas uendret fra i fjor. Tom eller 0 = ingen overkurs */
   innbetalt_overkurs?: number;
+  /** Innbetalt aksjekapital i NOK per 31.12 (post 5 i aksjonærregisteroppgaven), hvis den avviker fra aksjekapitalen, for eksempel etter en fondsemisjon. Antas uendret fra i fjor. Tom = lik aksjekapitalen */
+  innbetalt_aksjekapital?: number | null;
 }
 
 export interface Driftsinntekter {
