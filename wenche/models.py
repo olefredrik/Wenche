@@ -97,6 +97,18 @@ class Selskap:
             "var kontant"
         ),
     ] = 0.0
+    # Innbetalt overkurs for aksjeklassen, slik aksjonærregisteroppgaven (RF-1086) spør etter
+    # den. Ikke det samme som overkursfondet i balansen: fondet kan være redusert, typisk ved
+    # dekning av tap, mens RF-1086 vil ha det aksjonærene faktisk betalte over pålydende.
+    innbetalt_overkurs: Annotated[
+        float,
+        Dok(
+            "Innbetalt overkurs i NOK per 31.12, altså det aksjonærene faktisk har betalt inn "
+            "utover pålydende (kontant eller som tinginnskudd). Brukes i "
+            "aksjonærregisteroppgaven, og antas uendret fra i fjor. Tom eller 0 = ingen overkurs",
+            typenavn="desimaltall",
+        ),
+    ] = 0.0
 
 
 # ---------------------------------------------------------------------------
@@ -558,9 +570,11 @@ class Aksjonaer:
     innbetalt_kapital_per_aksje: Annotated[
         float,
         Dok(
-            "Innbetalt kapital per aksje i NOK. Beregnes som aksjekapital / antall aksjer. "
+            "Innbetalt kapital per aksje i NOK. Beregnes som (aksjekapital + innbetalt "
+            "overkurs) / antall aksjer. "
             "Standard: `0`",
             paakrevd="nei",
+            typenavn="desimaltall",
         ),
     ]
 

@@ -118,6 +118,14 @@ export const SEKSJONER: Seksjon[] = [
       },
       { key: "selskap.aksjekapital", label: "Aksjekapital (kr)", type: "number" },
       {
+        key: "selskap.innbetalt_overkurs",
+        skjema: ["aksjonaer"],
+        label: "Innbetalt overkurs (kr)",
+        type: "number",
+        valgfri: true,
+        help: "Det aksjonærene faktisk har betalt inn utover pålydende, per 31.12. Brukes i aksjonærregisteroppgaven. Tom = ingen overkurs",
+      },
+      {
         key: "selskap.tinginnskudd_ved_stiftelse",
         skjema: REGNSKAP,
         label: "Tinginnskudd ved stiftelse (kr)",
