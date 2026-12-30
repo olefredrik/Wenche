@@ -68,6 +68,7 @@ Wenche viser fortløpende om balansen går opp, sum eiendeler skal være lik sum
 **Aksjonærer** (per 31.12):
 
 - **Navn:** Kari Nordmann
+- **Aksjonæren er:** En person
 - **Fødselsnummer:** (11 siffer)
 - **Antall aksjer:** 1 000
 - **Aksjeklasse:** ordinære

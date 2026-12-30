@@ -222,6 +222,28 @@ def generer_hovedskjema_xml(oppgave: Aksjonaerregisteroppgave, innsending_org: s
     return xml.encode("UTF-8")
 
 
+def _uten_mellomrom(nummer: str) -> str:
+    """Fødsels- og organisasjonsnummer skrives ofte gruppert («922 020 523»); XSD-en vil ha rene siffer."""
+    return "".join(nummer.split())
+
+
+def _aksjonaer_id_xml(aksjonaer: Aksjonaer) -> str:
+    """
+    Aksjonæridentifikasjonen i post 19: fødselsnummer for personer, organisasjonsnummer for
+    selskaper. Skatteetaten avviser underskjemaer med begge, og valider() krever nøyaktig ett.
+    """
+    orgnr = _uten_mellomrom(aksjonaer.organisasjonsnummer)
+    if orgnr:
+        return (
+            '<AksjonarOrganisasjonsnummer-datadef-7597 orid="7597">'
+            f"{escape(orgnr)}</AksjonarOrganisasjonsnummer-datadef-7597>"
+        )
+    return (
+        '<AksjonarFodselsnummer-datadef-1156 orid="1156">'
+        f"{escape(_uten_mellomrom(aksjonaer.fodselsnummer))}</AksjonarFodselsnummer-datadef-1156>"
+    )
+
+
 def generer_underskjema_xml(
     aksjonaer: Aksjonaer, oppgave: Aksjonaerregisteroppgave, innsending_org: str = ""
 ) -> bytes:
@@ -273,7 +295,7 @@ def generer_underskjema_xml(
             <Inntektsar-datadef-692 orid="692">{aar}</Inntektsar-datadef-692>
         </Selskapsidentifikasjon-grp-3986>
         <NorskUtenlandskAksjonar-grp-3988 gruppeid="3988">
-            <AksjonarFodselsnummer-datadef-1156 orid="1156">{escape(aksjonaer.fodselsnummer)}</AksjonarFodselsnummer-datadef-1156>
+            {_aksjonaer_id_xml(aksjonaer)}
             <Adresse-grp-7722 gruppeid="7722"></Adresse-grp-7722>
         </NorskUtenlandskAksjonar-grp-3988>
     </SelskapsOgAksjonaropplysninger-grp-3987>
@@ -330,6 +352,44 @@ def _fnr_modulus11_ok(fnr: str) -> bool:
     return k1 < 10 and k2 < 10 and k1 == siffer[9] and k2 == siffer[10]
 
 
+def _orgnr_modulus11_ok(orgnr: str) -> bool:
+    """Sjekker kontrollsifferet i et organisasjonsnummer. Forutsetter 9 siffer."""
+    vekter = [3, 2, 7, 6, 5, 4, 3, 2]
+    kontroll = (11 - sum(v * int(c) for v, c in zip(vekter, orgnr[:8], strict=True)) % 11) % 11
+    return kontroll == int(orgnr[8])
+
+
+def _valider_aksjonaer_id(a: Aksjonaer) -> list[str]:
+    """Nøyaktig ett av fødselsnummer og organisasjonsnummer, med riktig lengde og kontrollsiffer."""
+    fnr = _uten_mellomrom(a.fodselsnummer)
+    orgnr = _uten_mellomrom(a.organisasjonsnummer)
+    if fnr and orgnr:
+        return [
+            f"{a.navn} har både fødselsnummer og organisasjonsnummer. Fyll ut bare ett: "
+            "fødselsnummer for en person, organisasjonsnummer for et selskap."
+        ]
+    if orgnr:
+        if len(orgnr) != 9 or not (orgnr.isascii() and orgnr.isdigit()):
+            return [f"Ugyldig organisasjonsnummer for {a.navn}: må være 9 siffer."]
+        if not _orgnr_modulus11_ok(orgnr):
+            return [
+                f"Organisasjonsnummeret for {a.navn} har ugyldig kontrollsiffer. "
+                "Dobbeltsjekk at sifrene er korrekt skrevet inn."
+            ]
+        return []
+    if len(fnr) != 11 or not fnr.isdigit():
+        return [
+            f"Ugyldig fødselsnummer for {a.navn}: må være 11 siffer. Er aksjonæren et selskap, "
+            "fyll ut organisasjonsnummer i stedet."
+        ]
+    if not _fnr_modulus11_ok(fnr):
+        return [
+            f"Fødselsnummeret for {a.navn} har ugyldige kontrollsifre. "
+            "Dobbeltsjekk at sifrene er korrekt skrevet inn."
+        ]
+    return []
+
+
 def valider(oppgave: Aksjonaerregisteroppgave) -> list[str]:
     feil = []
 
@@ -340,14 +400,7 @@ def valider(oppgave: Aksjonaerregisteroppgave) -> list[str]:
         feil.append("kontakt_epost mangler i config.yaml under selskap. Påkrevd av SKDs API.")
 
     for a in oppgave.aksjonaerer:
-        fnr = a.fodselsnummer.replace(" ", "")
-        if len(fnr) != 11 or not fnr.isdigit():
-            feil.append(f"Ugyldig fødselsnummer for {a.navn}: må være 11 siffer.")
-        elif not _fnr_modulus11_ok(fnr):
-            feil.append(
-                f"Fødselsnummeret for {a.navn} har ugyldige kontrollsifre. "
-                "Dobbeltsjekk at sifrene er korrekt skrevet inn."
-            )
+        feil.extend(_valider_aksjonaer_id(a))
 
     total_aksjer = oppgave.totalt_antall_aksjer
     if total_aksjer <= 0:

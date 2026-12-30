@@ -20,10 +20,12 @@ import { Panel } from "./komponenter";
 import { SaftImportModal, type SaftImporter } from "./saftimport";
 import {
   type Aksjonaer,
+  type Aksjonaertype,
   flettStyring,
   grunnConfig,
   hent,
   kr,
+  medAksjonaertype,
   medLaastOrg,
   normaliserForLagring,
   sett,
@@ -249,6 +251,11 @@ export function DataSkjema({
       ...c,
       aksjonaerer: (c.aksjonaerer as Aksjonaer[]).map((a, j) => (j === i ? { ...a, [felt]: val } : a)),
     }));
+  const settAksjType = (i: number, type: Aksjonaertype) =>
+    setConfig((c) => ({
+      ...c,
+      aksjonaerer: (c.aksjonaerer as Aksjonaer[]).map((a, j) => (j === i ? medAksjonaertype(a, type) : a)),
+    }));
   const fjernAksj = (i: number) => {
     setNokler((n) => n.filter((_, j) => j !== i));
     setConfig((c) => ({ ...c, aksjonaerer: (c.aksjonaerer as Aksjonaer[]).filter((_, j) => j !== i) }));
@@ -432,6 +439,7 @@ export function DataSkjema({
               aksjonaerer={aksjonaerer}
               nokler={nokler}
               onEndre={settAksj}
+              onEndreType={settAksjType}
               onFjern={fjernAksj}
               onLeggTil={leggTilAksj}
             />

@@ -220,4 +220,27 @@ describe("DataSkjema", () => {
     expect(igjen).toHaveLength(1);
     expect(igjen[0].value).toBe("Nummer to");
   });
+
+  it("bytter en aksjonær til selskap og tilbake, uten at begge numrene blir med", async () => {
+    const onLagre = vi.fn<(c: Config) => Promise<void>>(async () => {});
+    render(<DataSkjema onLagre={onLagre} visEksempel />);
+    fireEvent.click(screen.getByText("Fyll inn eksempeldata (test)"));
+    const type = screen.getByLabelText("Aksjonæren er") as HTMLSelectElement;
+    expect(type.value).toBe("person");
+    fireEvent.change(type, { target: { value: "selskap" } });
+    expect(screen.queryByLabelText("Fødselsnummer")).toBeNull();
+    const [, orgnr] = screen.getAllByLabelText("Organisasjonsnummer"); // det første er selskapets eget
+    fireEvent.change(orgnr, { target: { value: "123456785" } });
+    fireEvent.change(orgnr, { target: { value: "" } });
+    expect(type.value).toBe("selskap"); // et tomt felt under redigering bytter ikke type
+    fireEvent.change(orgnr, { target: { value: "123456785" } });
+    const lagret = await lagreOgHent(onLagre);
+    expect(lagret.aksjonaerer[0]).toMatchObject({ fodselsnummer: "", organisasjonsnummer: "123456785" });
+
+    fireEvent.change(type, { target: { value: "person" } });
+    expect((screen.getByLabelText("Fødselsnummer") as HTMLInputElement).value).toBe("");
+    fireEvent.click(screen.getByText("Lagre data"));
+    await waitFor(() => expect(onLagre).toHaveBeenCalledTimes(2));
+    expect(onLagre.mock.calls[1][0].aksjonaerer[0]).not.toHaveProperty("organisasjonsnummer");
+  });
 });

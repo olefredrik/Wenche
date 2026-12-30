@@ -236,12 +236,13 @@ Liste over alle aksjonærer per 31.12 i regnskapsåret.
 <!-- skjema: aksjonaerer -->
 | Felt | Type | Påkrevd | Beskrivelse |
 |---|---|---|---|
-| `navn` | tekst | ja | Aksjonærens fulle navn |
-| `fodselsnummer` | tekst | ja | Fødselsnummer (personnummer), 11 siffer |
+| `navn` | tekst | ja | Aksjonærens fulle navn, eller selskapsnavnet |
+| `fodselsnummer` | tekst | for personer | Fødselsnummer (personnummer), 11 siffer, når aksjonæren er en person |
 | `antall_aksjer` | heltall | ja | Antall aksjer eid per 31.12 |
 | `aksjeklasse` | tekst | ja | Aksjeklasse, f.eks. `ordinære` |
 | `utbytte_utbetalt` | heltall | nei | Utbytte utbetalt til denne aksjonæren i løpet av året (NOK). Standard: `0` |
 | `innbetalt_kapital_per_aksje` | desimaltall | nei | Innbetalt kapital per aksje i NOK. Beregnes som (aksjekapital + innbetalt overkurs) / antall aksjer. Standard: `0` |
+| `organisasjonsnummer` | tekst | for selskaper | Organisasjonsnummer, 9 siffer, når aksjonæren er et norsk selskap. Fyll ut enten `fodselsnummer` eller `organisasjonsnummer`, aldri begge |
 <!-- /skjema -->
 
 #### Utbytte i aksjonærregisteroppgaven

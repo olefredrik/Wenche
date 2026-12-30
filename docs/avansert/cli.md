@@ -180,7 +180,7 @@ Etter import må følgende felt fylles inn manuelt i `config.yaml`:
 - `selskap.daglig_leder`
 - `selskap.styreleder`
 - `selskap.stiftelsesaar`
-- `aksjonaerer` (navn, fødselsnummer, antall aksjer, utbytte)
+- `aksjonaerer` (navn, fødselsnummer eller organisasjonsnummer, antall aksjer, utbytte)
 - `foregaaende_aar.resultatregnskap` (er ikke tilgjengelig i SAF-T)
 
 Følgende felt fylles inn automatisk så langt det lar seg gjøre fra SAF-T, men bør verifiseres:

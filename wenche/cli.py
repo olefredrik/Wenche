@@ -586,7 +586,7 @@ def importer_saft(saft_fil: str, ut_fil: str, overskriv: bool) -> None:
         "  - selskap.daglig_leder\n"
         "  - selskap.styreleder\n"
         "  - selskap.stiftelsesaar\n"
-        "  - aksjonaerer (navn, fødselsnummer, antall aksjer, utbytte)\n"
+        "  - aksjonaerer (navn, fødselsnummer eller organisasjonsnummer, antall aksjer, utbytte)\n"
         "  - foregaaende_aar.resultatregnskap (er ikke tilgjengelig i SAF-T)"
     )
 

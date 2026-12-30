@@ -85,7 +85,6 @@ class TestJsonSchema:
         assert "utbytte_utbetalt" not in defs["Aksjonaer"]["required"]
         assert defs["Aksjonaer"]["required"] == [
             "navn",
-            "fodselsnummer",
             "antall_aksjer",
             "aksjeklasse",
         ]

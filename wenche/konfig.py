@@ -360,7 +360,8 @@ def les_aksjonaerer(raa: dict) -> list[Aksjonaer]:
         felt = f"aksjonaerer[{i}]"
         if not isinstance(a, dict):
             raise KonfigFeil(
-                f"Aksjonær {i} i configen må ha undernøkler (navn, fodselsnummer, antall_aksjer).",
+                f"Aksjonær {i} i configen må ha undernøkler "
+                "(navn, fodselsnummer eller organisasjonsnummer, antall_aksjer).",
                 felt=felt,
             )
         aksjonaerer.append(
@@ -373,6 +374,7 @@ def les_aksjonaerer(raa: dict) -> list[Aksjonaer]:
                 innbetalt_kapital_per_aksje=tall(
                     a.get("innbetalt_kapital_per_aksje"), f"{felt}.innbetalt_kapital_per_aksje"
                 ),
+                organisasjonsnummer=tekst(a.get("organisasjonsnummer")),
             )
         )
     return aksjonaerer
