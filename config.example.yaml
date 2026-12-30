@@ -181,6 +181,8 @@ skattemelding:
 aksjonaerer:
   - navn: "Kari Nordmann"
     fodselsnummer: "24847799354"        # 11 siffer. Syntetisk testnummer, bytt til ekte
+    # Er aksjonæren et selskap, bruk organisasjonsnummer (9 siffer) i stedet for fodselsnummer:
+    # organisasjonsnummer: "123456785"
     antall_aksjer: 1000
     aksjeklasse: "ordinære"
     utbytte_utbetalt: 0                 # Utbytte utbetalt til denne aksjonæren i NOK

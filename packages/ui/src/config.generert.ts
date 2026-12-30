@@ -165,10 +165,10 @@ export interface Naeringsspesifikasjon {
 }
 
 export interface Aksjonaer {
-  /** Aksjonærens fulle navn */
+  /** Aksjonærens fulle navn, eller selskapsnavnet */
   navn: string;
-  /** Fødselsnummer (personnummer), 11 siffer */
-  fodselsnummer: string;
+  /** Fødselsnummer (personnummer), 11 siffer, når aksjonæren er en person */
+  fodselsnummer?: string;
   /** Antall aksjer eid per 31.12 */
   antall_aksjer: number;
   /** Aksjeklasse, f.eks. `ordinære` */
@@ -177,6 +177,8 @@ export interface Aksjonaer {
   utbytte_utbetalt?: number;
   /** Innbetalt kapital per aksje i NOK. Beregnes som (aksjekapital + innbetalt overkurs) / antall aksjer. Standard: `0` */
   innbetalt_kapital_per_aksje?: number;
+  /** Organisasjonsnummer, 9 siffer, når aksjonæren er et norsk selskap. Fyll ut enten `fodselsnummer` eller `organisasjonsnummer`, aldri begge */
+  organisasjonsnummer?: string;
 }
 
 export interface LaanTilNaerstaaende {

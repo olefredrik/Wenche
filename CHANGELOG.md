@@ -4,6 +4,21 @@ Alle vesentlige endringer i Wenche dokumenteres her. Formatet bygger på
 [Keep a Changelog](https://keepachangelog.com/no/), og prosjektet følger
 [semantisk versjonering](https://semver.org/lang/no/).
 
+## [1.20.0] - 2026-12-30
+
+### Lagt til
+
+- **Selskap som aksjonær i aksjonærregisteroppgaven.** En aksjonær kan nå være et norsk selskap,
+  med organisasjonsnummer i stedet for fødselsnummer (`aksjonaerer[].organisasjonsnummer`, eller
+  valget **Et selskap** i skjemaet). Før måtte alle aksjonærer ha fødselsnummer, så et selskap
+  eid av andre selskaper kunne ikke levere. Oppgaven er uendret for aksjonærer som er personer.
+  Utenlandske aksjonærer uten norsk fødselsnummer eller organisasjonsnummer støttes ikke.
+
+### Rettet
+
+- Et fødselsnummer skrevet med mellomrom besto kontrollen i Wenche, men ble sendt med mellomrommet
+  og brøt formatet Skatteetaten krever. Mellomrom fjernes nå før innsending.
+
 ## [1.19.0] - 2026-12-11
 
 ### Lagt til

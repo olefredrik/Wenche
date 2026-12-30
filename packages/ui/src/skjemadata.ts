@@ -14,6 +14,8 @@ import type { Config } from "./typer";
 export interface Aksjonaer {
   navn: string;
   fodselsnummer: string;
+  // Bare for selskaper. Mangler helt på personer, så configen deres er som før.
+  organisasjonsnummer?: string;
   // Tallfeltene kan stå tomme ("") under redigering, så brukeren slipper å slette en ledende 0.
   // Normaliseres til tall ved lagring (se normaliserForLagring).
   antall_aksjer: number | "";
@@ -37,6 +39,23 @@ export function tomAksjonaer(): Aksjonaer {
     utbytte_utbetalt: "",
     innbetalt_kapital_per_aksje: "",
   };
+}
+
+export type Aksjonaertype = "person" | "selskap";
+
+// Typen utledes av hvilket nummer som er i bruk, så config.yaml trenger ikke et eget felt for den.
+export function aksjonaertype(a: Aksjonaer): Aksjonaertype {
+  if (a.organisasjonsnummer) return "selskap";
+  return a.organisasjonsnummer === "" && !a.fodselsnummer ? "selskap" : "person";
+}
+
+// Bytter type og tømmer det andre nummeret: Skatteetaten avviser aksjonærer med begge.
+export function medAksjonaertype(a: Aksjonaer, type: Aksjonaertype): Aksjonaer {
+  if (type === aksjonaertype(a)) return a;
+  if (type === "selskap") return { ...a, fodselsnummer: "", organisasjonsnummer: "" };
+  const person = { ...a };
+  delete person.organisasjonsnummer;
+  return person;
 }
 
 export function hent(obj: Config | null | undefined, path: string): unknown {

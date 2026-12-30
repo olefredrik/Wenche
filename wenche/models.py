@@ -574,8 +574,14 @@ class Aarsregnskap:
 
 @dataclass
 class Aksjonaer:
-    navn: Annotated[str, Dok("Aksjonærens fulle navn")]
-    fodselsnummer: Annotated[str, Dok("Fødselsnummer (personnummer), 11 siffer")]
+    navn: Annotated[str, Dok("Aksjonærens fulle navn, eller selskapsnavnet")]
+    fodselsnummer: Annotated[
+        str,
+        Dok(
+            "Fødselsnummer (personnummer), 11 siffer, når aksjonæren er en person",
+            paakrevd="for personer",
+        ),
+    ]
     antall_aksjer: Annotated[int, Dok("Antall aksjer eid per 31.12")]
     aksjeklasse: Annotated[str, Dok("Aksjeklasse, f.eks. `ordinære`")]
     # De to siste leses med 0 som standard (konfig.les_aksjonaerer), så i config.yaml er de
@@ -597,6 +603,14 @@ class Aksjonaer:
             typenavn="desimaltall",
         ),
     ]
+    organisasjonsnummer: Annotated[
+        str,
+        Dok(
+            "Organisasjonsnummer, 9 siffer, når aksjonæren er et norsk selskap. Fyll ut enten "
+            "`fodselsnummer` eller `organisasjonsnummer`, aldri begge",
+            paakrevd="for selskaper",
+        ),
+    ] = ""
 
 
 @dataclass

@@ -10,6 +10,7 @@ from unittest.mock import MagicMock, patch
 import httpx
 import pytest
 
+from wenche import konfig
 from wenche.aksjonaerregister import (
     generer_hovedskjema_xml,
     generer_underskjema_xml,
@@ -963,3 +964,93 @@ def test_les_config_innbetalt_aksjekapital():
     assert les_config(cfg).selskap.innbetalt_aksjekapital is None
     cfg["selskap"] = {**cfg["selskap"], "innbetalt_aksjekapital": 40000}
     assert les_config(cfg).selskap.innbetalt_aksjekapital == 40000
+
+
+# ---------------------------------------------------------------------------
+# Selskap som aksjonær (#237)
+# ---------------------------------------------------------------------------
+
+
+def _aksjonaer(**kw):
+    felter = dict(
+        navn="Eier AS",
+        fodselsnummer="",
+        antall_aksjer=50,
+        aksjeklasse="A",
+        utbytte_utbetalt=0,
+        innbetalt_kapital_per_aksje=300,
+    )
+    return Aksjonaer(**{**felter, **kw})
+
+
+def test_underskjema_selskap_som_aksjonaer(eksempel_selskap):
+    oppgave = Aksjonaerregisteroppgave(
+        selskap=eksempel_selskap,
+        regnskapsaar=2024,
+        aksjonaerer=[
+            _aksjonaer(organisasjonsnummer="312463938"),
+            _aksjonaer(navn="Annen Eier AS", organisasjonsnummer="310 137 715"),
+        ],
+    )
+    assert valider(oppgave) == []
+    for aksjonaer, forventet in zip(oppgave.aksjonaerer, ["312463938", "310137715"], strict=True):
+        root = _parse(generer_underskjema_xml(aksjonaer, oppgave))
+        orgnr = root.find(".//{*}AksjonarOrganisasjonsnummer-datadef-7597")
+        assert orgnr.text == forventet
+        assert orgnr.attrib["orid"] == "7597"
+        assert root.find(".//{*}AksjonarFodselsnummer-datadef-1156") is None
+
+
+def test_underskjema_person_er_uendret(eksempel_oppgave):
+    xml = generer_underskjema_xml(eksempel_oppgave.aksjonaerer[0], eksempel_oppgave).decode()
+    assert (
+        '        <NorskUtenlandskAksjonar-grp-3988 gruppeid="3988">\n'
+        '            <AksjonarFodselsnummer-datadef-1156 orid="1156">20916997389'
+        "</AksjonarFodselsnummer-datadef-1156>\n"
+        '            <Adresse-grp-7722 gruppeid="7722"></Adresse-grp-7722>\n'
+    ) in xml
+    assert "7597" not in xml
+
+
+def test_underskjema_fnr_med_mellomrom_sendes_uten(eksempel_oppgave):
+    eksempel_oppgave.aksjonaerer[0].fodselsnummer = "209169 97389"
+    assert valider(eksempel_oppgave) == []
+    xml = generer_underskjema_xml(eksempel_oppgave.aksjonaerer[0], eksempel_oppgave)
+    fnr = _parse(xml).find(".//{*}AksjonarFodselsnummer-datadef-1156")
+    assert fnr.text == "20916997389"
+
+
+@pytest.mark.parametrize(
+    ("felter", "melding"),
+    [
+        ({"organisasjonsnummer": "12345"}, "må være 9 siffer"),
+        ({"organisasjonsnummer": "312463939"}, "ugyldig kontrollsiffer"),
+        (
+            {"organisasjonsnummer": "312463938", "fodselsnummer": "20916997389"},
+            "både fødselsnummer og organisasjonsnummer",
+        ),
+        ({}, "Ugyldig fødselsnummer"),
+    ],
+)
+def test_valider_aksjonaer_id(eksempel_selskap, felter, melding):
+    oppgave = Aksjonaerregisteroppgave(
+        selskap=eksempel_selskap, regnskapsaar=2024, aksjonaerer=[_aksjonaer(**felter)]
+    )
+    feil = valider(oppgave)
+    assert len(feil) == 1
+    assert melding in feil[0]
+
+
+def test_les_config_organisasjonsnummer():
+    raa = {
+        "aksjonaerer": [
+            {
+                "navn": "Eier AS",
+                "organisasjonsnummer": 312463938,
+                "antall_aksjer": 50,
+                "aksjeklasse": "A",
+            }
+        ]
+    }
+    (a,) = konfig.les_aksjonaerer(raa)
+    assert (a.fodselsnummer, a.organisasjonsnummer) == ("", "312463938")
